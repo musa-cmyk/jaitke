@@ -1,0 +1,18 @@
+{
+  "name": "jaitke",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "author": "musa-cmyk (Ruang Digital)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test uji/*.test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "vite": "^8.4.5"
+  }
+}

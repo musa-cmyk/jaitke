@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "announcements": [
+    {
+      "id": "2026-12-23-selamat-datang",
+      "type": "info",
+      "title": "Selamat datang di Jaitke",
+      "body": "Isi profil usaha, tambahkan model, lalu bagikan link katalog Anda lewat WhatsApp.",
+      "date": "2026-12-23",
+      "pinned": false
+    }
+  ],
+  "donation": {
+    "saweria": "https://saweria.co/pixeldev",
+    "trakteer": "",
+    "github": "",
+    "message": "Aplikasi ini gratis, tanpa iklan, dan open source. Kalau terbantu, traktir kopi pengembangnya 🙏"
+  }
+}

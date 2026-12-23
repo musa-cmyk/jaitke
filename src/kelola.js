@@ -1,0 +1,214 @@
+import './gaya/huruf.js';
+import './gaya/beranda.css';
+import './gaya/kelola.css';
+import { h, isi, dialog, kabar, salin, simpanan } from './lib/dom.js';
+import { panggil, ambil } from './lib/api.js';
+import { bacaKodeToko, linkKatalog, namaTampil, ongkos, rapikanWa, alamatSkrip } from './lib/toko.js';
+import { olahSandi } from './lib/sandi.js';
+import { kecilkanFoto, jadiData, pasangFoto } from './lib/foto.js';
+import { NAMA_ASLI, KATEGORI, VERSI_SKRIP_MINIMAL } from './konfigurasi.js';
+import { tombolLonceng } from './standar/lonceng.js';
+import { tentang, dukungan } from './standar/tentang.js';
+const app = document.getElementById('app'), D = import.meta.env.BASE_URL, CAP = { draf: 'Draf', terbit: 'Tampil di katalog', sampah: 'Di Sampah' };
+let akun = simpanan.ambil('akun') ?? {}, profil, model, versi, kotor = false, alamatTerakhir = location.hash;
+const lonceng = tombolLonceng(), fotoLokal = new Map();
+const simpanAkun = () => simpanan.simpan('akun', akun);
+async function minta(aksi, data) {
+  try { return await panggil(akun.kode, aksi, data, akun.sesi); }
+  catch (g) { if (g.kode === 'HARUS_MASUK') { delete akun.sesi; simpanAkun(); } throw g; }
+}
+/* Menjalankan kerja dengan tombol terkunci; isian tidak hilang bila gagal. */
+async function kerjakan(tombol, teks, tempatGalat, kerja) {
+  const semua = [...(tombol.closest('form') ?? tombol.closest('dialog') ?? tombol.parentElement).querySelectorAll('button')], asal = tombol.textContent;
+  semua.forEach(b => { b.disabled = true; }); tombol.textContent = teks; tempatGalat.hidden = true;
+  try { return await kerja(t => { tombol.textContent = t; }); }
+  catch (g) {
+    tempatGalat.textContent = g.message; tempatGalat.hidden = false; tempatGalat.scrollIntoView({ block: 'center' });
+    if (g.kode === 'HARUS_MASUK') tempatGalat.append(' ', h('button', { class: 'teks-tombol', type: 'button', onclick: masukUlang }, 'Masuk lagi'));
+  } finally { semua.forEach(b => { b.disabled = false; }); tombol.textContent = asal; }
+}
+const kotakGalat = () => h('p', { class: 'pesan-galat', role: 'alert', hidden: true });
+let nomor = 0;
+function isian(label, sifat, bantuan) {
+  const id = 'i' + ++nomor, { tag = 'input', nilai = '', opsi, ...s } = sifat, e = h(tag, { id, ...s }, opsi?.map(o => h('option', {}, o)));
+  e.value = nilai;
+  return { e, w: h('div', {}, h('label', { for: id }, label), e, bantuan && h('small', {}, bantuan)) };
+}
+/* ---------- Pemasangan dan masuk ---------- */
+const bingkaiMasuk = (...x) => isi(app, h('main', { class: 'sempit' }, h('a', { href: D }, h('img', { class: 'logo', src: D + 'jaitke-logo.svg', alt: NAMA_ASLI })), ...x));
+function layarAlamat() {
+  const a = isian('Alamat skrip Anda', { type: 'url', inputmode: 'url', placeholder: 'https://script.google.com/.../exec', autocomplete: 'off', nilai: akun.kode ? alamatSkrip(akun.kode) : '' }), g = kotakGalat(), t = h('button', { class: 'tombol penuh' }, 'Lanjut');
+  bingkaiMasuk(h('h1', {}, 'Ruang penjahit'), h('form', { class: 'isian', novalidate: true, onsubmit: e => { e.preventDefault(); kerjakan(t, 'Memeriksa...', g, async () => {
+    const kode = bacaKodeToko(a.e.value);
+    if (!kode) throw new Error('Alamat belum benar. Salin alamat yang berawalan https://script.google.com dan berakhiran /exec.');
+    const r = await ambil(kode, { aksi: 'garam' });
+    akun = { kode }; simpanAkun(); layarSandi(r, !r.terpasang);
+  }); } }, a.w, g, t), h('p', {}, 'Belum memasang? ', h('a', { href: D + 'panduan/' }, 'Ikuti panduannya')));
+}
+function layarSandi(info, pasang) {
+  const k = isian('Kode pemasangan', { autocomplete: 'off', autocapitalize: 'characters' }, 'Dari menu Jaitke di Google Sheet.'), s = isian(pasang ? 'Buat kata sandi' : 'Kata sandi', { type: 'password', autocomplete: pasang ? 'new-password' : 'current-password' }, pasang && 'Minimal 8 karakter.'), u = isian('Ulangi kata sandi', { type: 'password', autocomplete: 'new-password' });
+  const g = kotakGalat(), t = h('button', { class: 'tombol penuh' }, pasang ? 'Pasang' : 'Masuk');
+  bingkaiMasuk(h('h1', {}, pasang ? 'Pasang Jaitke' : 'Masuk'), h('form', { class: 'isian', novalidate: true, onsubmit: e => { e.preventDefault(); kerjakan(t, 'Memproses...', g, async () => {
+    if (pasang && !k.e.value.trim()) throw new Error('Isi kode pemasangan dulu.');
+    if (s.e.value.length < 8) throw new Error('Kata sandi minimal 8 karakter.');
+    if (pasang && s.e.value !== u.e.value) throw new Error('Kedua kata sandi belum sama.');
+    const hasil = await olahSandi(s.e.value, info.garam), r = await panggil(akun.kode, pasang ? 'pasang' : 'masuk', pasang ? { kodePasang: k.e.value, hasil } : { hasil });
+    akun.sesi = r.sesi; simpanAkun(); await muat();
+  }); } }, pasang && k.w, s.w, pasang && u.w, g, t),
+  h('div', { class: 'deret' }, info.terpasang && h('button', { class: 'teks-tombol', type: 'button', onclick: () => layarSandi(info, !pasang) }, pasang ? 'Masuk dengan kata sandi' : 'Punya kode pemasangan baru'), h('button', { class: 'teks-tombol', type: 'button', onclick: layarAlamat }, 'Ganti alamat')));
+}
+async function masukUlang() {
+  const g = kotakGalat(); bingkaiMasuk(h('p', {}, 'Menghubungkan...'), g);
+  try { layarSandi(await ambil(akun.kode, { aksi: 'garam' }), false); }
+  catch (e) { bingkaiMasuk(h('h1', {}, 'Belum terhubung'), h('p', { style: 'margin:12px 0 20px' }, e.message), h('div', { class: 'deret' }, h('button', { class: 'tombol', type: 'button', onclick: masukUlang }, 'Coba lagi'), h('button', { class: 'teks-tombol', type: 'button', onclick: layarAlamat }, 'Ganti alamat'))); }
+}
+async function muat() {
+  bingkaiMasuk(h('p', { 'aria-busy': 'true' }, 'Membuka ruang penjahit...'));
+  try {
+    const [p, m] = await Promise.all([minta('profil.ambil'), minta('model.daftar')]);
+    profil = p.profil; versi = p.versi; model = m.model;
+    if (!profil) location.hash = '#/profil';
+    gambar();
+  } catch (e) {
+    if (e.kode === 'HARUS_MASUK') return masukUlang();
+    bingkaiMasuk(h('h1', {}, 'Belum terhubung'), h('p', { style: 'margin:12px 0 20px' }, e.message), h('button', { class: 'tombol', type: 'button', onclick: muat }, 'Coba lagi'));
+  }
+}
+/* ---------- Kerangka ---------- */
+function gambar() {
+  if (!model) return;
+  kotor = false; alamatTerakhir = location.hash;
+  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, profil: layarProfil, lain: layarLain }[hal] ?? layarModel;
+  document.title = `${namaTampil(profil)} · Ruang penjahit`;
+  let apel = document.querySelector('meta[name=apple-mobile-web-app-title]');
+  if (!apel) document.head.append(apel = h('meta', { name: 'apple-mobile-web-app-title' }));
+  apel.content = namaTampil(profil);
+  const nav = (ke, teks, aktif) => h('a', { href: '#/' + ke, 'aria-current': aktif.includes(hal) ? 'page' : undefined }, teks);
+  isi(app, h('header', { class: 'lebar atas' }, h('div', {}, h('h1', {}, namaTampil(profil)), namaTampil(profil) !== NAMA_ASLI && h('small', {}, `didukung ${NAMA_ASLI}`)), lonceng), h('hr', { class: 'jelujur' }),
+    h('main', { class: 'lebar' }, versi < VERSI_SKRIP_MINIMAL && h('p', { class: 'pesan-galat', style: 'margin-top:18px' }, 'Skrip di Google Sheet Anda perlu diperbarui. ', h('a', { href: D + 'panduan/' }, 'Lihat caranya')), layar()),
+    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', '']), nav('profil', 'Profil', ['profil']), nav('lain', 'Lainnya', ['lain'])));
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', () => {
+  if (location.hash === alamatTerakhir) return;
+  if (kotor && !confirm('Perubahan belum disimpan. Tinggalkan halaman ini?')) return history.replaceState(null, '', alamatTerakhir || '#/model');
+  gambar();
+});
+addEventListener('beforeunload', e => { if (kotor) e.preventDefault(); });
+/* ---------- Foto milik penjahit ---------- */
+function fotoSendiri(f, alt = '') {
+  const img = h('img', { alt }), lokal = fotoLokal.get(f.id);
+  if (lokal) { img.src = jadiData(lokal.kecil); return img; }
+  antrean(async () => { const r = await minta('foto.ambil', { id: f.id }); fotoLokal.set(f.id, { kecil: r.isi }); img.src = jadiData(r.isi); }).catch(() => img.classList.add('gagal'));
+  return img;
+}
+let jalan = 0; const tunggu = [];
+const antrean = kerja => new Promise((ya, tidak) => { tunggu.push(() => kerja().then(ya, tidak).finally(() => { jalan--; lanjut(); })); lanjut(); });
+function lanjut() { while (jalan < 4 && tunggu.length) { jalan++; tunggu.shift()(); } }
+const gambarModel = m => !m.foto[0] ? h('div', { class: 'bingkai' }) : m.status === 'terbit' && !fotoLokal.has(m.foto[0].id) ? pasangFoto(h('img', { alt: '', loading: 'lazy' }), akun.kode, m.foto[0].k, 480) : fotoSendiri(m.foto[0]);
+/* ---------- Daftar model ---------- */
+const perbarui = m => { const i = model.findIndex(x => x.id === m.id); i < 0 ? model.push(m) : model[i] = m; };
+const urut = () => [...model].sort((a, b) => b.dibuat.localeCompare(a.dibuat));
+const baris = m => h('div', { class: 'baris' }, gambarModel(m), h('div', {}, h('h3', {}, m.nama), h('small', {}, `${m.kategori} · ${ongkos(m.ongkosMulai)}`), h('br'), h('span', { class: `cap ${m.status}` }, CAP[m.status])), h('button', { class: 'teks-tombol', type: 'button', 'aria-label': `Atur ${m.nama}`, onclick: () => aturModel(m) }, 'Atur'));
+function layarModel() {
+  const d = urut().filter(m => m.status !== 'sampah'), link = linkKatalog(akun.kode);
+  return h('div', {}, h('section', { class: 'bagi' }, h('div', {}, h('h3', {}, 'Link katalog Anda'), h('small', {}, `${d.filter(m => m.status === 'terbit').length} model tampil`)), h('div', { class: 'deret' }, h('button', { class: 'tombol', type: 'button', onclick: () => bagikan({ title: namaTampil(profil), url: link }) }, 'Bagikan'), h('a', { href: link, target: '_blank', rel: 'noopener' }, 'Lihat'))),
+    h('div', { class: 'judul' }, h('h2', {}, 'Model'), h('a', { class: 'tombol tipis', href: '#/ubah/baru' }, 'Tambah model')),
+    d.length ? d.map(baris) : h('p', {}, 'Belum ada model. Tambahkan jahitan pertama yang ingin Anda pamerkan.'),
+    model.some(m => m.status === 'sampah') && h('p', { style: 'margin-top:24px' }, h('a', { href: '#/sampah' }, 'Buka Sampah')));
+}
+const layarSampah = () => { const d = urut().filter(m => m.status === 'sampah'); return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, 'Sampah'), h('a', { href: '#/model' }, 'Kembali')), d.length ? d.map(baris) : h('p', {}, 'Sampah kosong.')); };
+function aturModel(m) {
+  const g = kotakGalat(), aksi = (teks, nama, sesudah) => h('button', { class: 'tombol tipis penuh', type: 'button', onclick: e => kerjakan(e.currentTarget, 'Memproses...', g, async () => { const r = await minta(nama, { id: m.id }); perbarui(r.model); d.close(); gambar(); kabar(sesudah); }) }, teks);
+  const d = dialog(m.nama, m.status === 'terbit' && h('button', { class: 'tombol penuh', type: 'button', onclick: () => { d.close(); bagikanModel(m); } }, 'Bagikan'),
+    m.status !== 'sampah' && h('a', { class: 'tombol tipis penuh', href: '#/ubah/' + m.id, onclick: () => d.close() }, 'Ubah'),
+    m.status === 'draf' && aksi('Terbitkan', 'model.terbit', 'Model sudah tampil di katalog.'), m.status === 'terbit' && aksi('Tarik dari katalog', 'model.tarik', 'Model ditarik dari katalog.'),
+    m.status === 'sampah' ? aksi('Pulihkan', 'model.pulihkan', 'Model kembali sebagai draf.') : aksi('Pindahkan ke Sampah', 'model.hapus', 'Model dipindahkan ke Sampah.'), g);
+}
+async function bagikan(isiBagi) {
+  try { if (navigator.share) return await navigator.share(isiBagi); } catch (e) { if (e.name === 'AbortError') return; }
+  salin(isiBagi.url ?? isiBagi.text);
+}
+/* Foto disiapkan sebelum tombol ditekan karena menu berbagi harus dibuka langsung dari ketukan. */
+function bagikanModel(m) {
+  const link = linkKatalog(akun.kode, m.id), teks = `${m.nama} · ${ongkos(m.ongkosMulai)}\n${link}`, t = h('button', { class: 'tombol tipis penuh', type: 'button', disabled: true }, 'Menyiapkan foto...');
+  dialog('Bagikan ' + m.nama, h('button', { class: 'tombol penuh', type: 'button', onclick: () => bagikan({ title: m.nama, text: `${m.nama} · ${ongkos(m.ongkosMulai)}`, url: link }) }, 'Bagikan link'), t, h('small', {}, 'Foto cocok untuk status WA dan Instagram.'));
+  (async () => {
+    const isiFoto = fotoLokal.get(m.foto[0].id)?.besar ?? (await minta('foto.ambil', { id: m.foto[0].id, besar: true })).isi;
+    const berkas = new File([Uint8Array.from(atob(isiFoto), c => c.charCodeAt(0))], 'model.jpg', { type: 'image/jpeg' }), bisa = navigator.canShare?.({ files: [berkas] });
+    t.textContent = bisa ? 'Bagikan foto' : 'Simpan foto'; t.disabled = false;
+    t.onclick = async () => {
+      if (bisa) { try { await navigator.share({ files: [berkas], text: teks }); } catch { /* dibatalkan */ } return; }
+      const a = h('a', { href: URL.createObjectURL(berkas), download: 'model-jahitan.jpg' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+  })().catch(e => { t.textContent = 'Foto belum bisa disiapkan'; t.title = e.message; });
+}
+/* ---------- Tambah dan ubah model ---------- */
+function layarUbah(id) {
+  const lama = id !== 'baru' && model.find(m => m.id === id);
+  if (id !== 'baru' && !lama) return h('p', { style: 'margin-top:24px' }, 'Model tidak ditemukan. ', h('a', { href: '#/model' }, 'Kembali'));
+  const idModel = lama ? lama.id : 'm-' + crypto.randomUUID(), foto = lama ? [...lama.foto] : [], g = kotakGalat();
+  const kategori = [...new Set([...KATEGORI, ...model.map(m => m.kategori)])];
+  const nama = isian('Nama model', { nilai: lama?.nama, maxlength: '80', placeholder: 'Misalnya: Gamis brokat' }), kat = isian('Kategori', { tag: 'select', opsi: kategori, nilai: lama?.kategori ?? 'Gamis' }), harga = isian('Ongkos mulai dari (Rp)', { inputmode: 'numeric', nilai: lama?.ongkosMulai ? lama.ongkosMulai.toLocaleString('id-ID') : '', placeholder: '150.000' }, 'Kosongkan jika ingin tertulis "Tanya harga".'), catatan = isian('Keterangan', { tag: 'textarea', rows: 4, maxlength: '600', nilai: lama?.catatan }, 'Misalnya kebutuhan kain atau pilihan kerah.');
+  harga.e.addEventListener('input', () => { const a = harga.e.value.replace(/\D/g, '').slice(0, 9); harga.e.value = a ? Number(a).toLocaleString('id-ID') : ''; });
+  const radio = (nilai, teks, cek) => h('label', {}, h('input', { type: 'radio', name: 'wajah', value: nilai, checked: !!cek }), teks);
+  const wajah = h('fieldset', { class: 'pilihan' }, h('legend', {}, 'Apakah ada wajah orang di foto?'), radio('tidak', 'Tidak ada', lama && !lama.berwajah), radio('izin', 'Ada, dan orangnya sudah mengizinkan', lama?.berwajah && lama.izinWajah), radio('belum', 'Ada, tetapi belum izin', lama?.berwajah && !lama.izinWajah));
+  const kisi = h('div', { class: 'foto-form' }), pilihFoto = h('input', { type: 'file', accept: 'image/*', multiple: true, onchange: tambah });
+  function susun() {
+    isi(kisi, foto.map((f, i) => h('div', {}, fotoSendiri(f, `Foto ${i + 1}`), h('button', { type: 'button', 'aria-label': `Hapus foto ${i + 1}`, onclick: () => { foto.splice(foto.indexOf(f), 1); kotor = true; susun(); } }, '×'))), foto.length < 5 && h('label', { class: 'tambah-foto' }, foto.length ? 'Tambah foto' : 'Pilih foto', pilihFoto));
+  }
+  async function tambah() {
+    const berkas = [...pilihFoto.files].slice(0, 5 - foto.length); pilihFoto.value = ''; g.hidden = true;
+    for (const b of berkas) {
+      try { const r = await kecilkanFoto(b), idFoto = 'f-' + crypto.randomUUID(); fotoLokal.set(idFoto, { ...r, baru: true }); foto.push({ id: idFoto }); kotor = true; susun(); }
+      catch (e) { g.textContent = e.message; g.hidden = false; }
+    }
+  }
+  const simpan = terbit => e => { e.preventDefault(); kerjakan(e.currentTarget, 'Menyimpan...', g, async tahap => {
+    const w = form.querySelector('[name=wajah]:checked')?.value;
+    if (nama.e.value.trim().length < 2) throw new Error('Isi nama model dulu.');
+    if (terbit && !foto.length) throw new Error('Tambahkan minimal satu foto sebelum menerbitkan.');
+    if (terbit && !w) throw new Error('Jawab dulu pertanyaan tentang wajah di foto.');
+    if (terbit && w === 'belum') throw new Error('Minta izin orang di foto dulu, atau ganti fotonya. Anda tetap bisa menyimpannya sebagai draf.');
+    const baru = foto.filter(f => fotoLokal.get(f.id)?.baru);
+    for (const [i, f] of baru.entries()) { tahap(`Mengunggah foto ${i + 1} dari ${baru.length}...`); const l = fotoLokal.get(f.id); await minta('foto.unggah', { id: f.id, besar: l.besar, kecil: l.kecil }); delete l.baru; }
+    tahap('Menyimpan...');
+    let r = await minta('model.simpan', { model: { id: idModel, nama: nama.e.value, kategori: kat.e.value, ongkosMulai: Number(harga.e.value.replace(/\D/g, '')) || null, catatan: catatan.e.value, foto: foto.map(f => f.id), berwajah: w !== 'tidak', izinWajah: w === 'izin' } });
+    perbarui(r.model);
+    if (terbit && r.model.status !== 'terbit') { tahap('Menerbitkan...'); r = await minta('model.terbit', { id: idModel }); perbarui(r.model); }
+    kotor = false; location.hash = '#/model'; kabar(r.model.status === 'terbit' ? 'Model sudah tampil di katalog.' : 'Draf tersimpan.');
+  }); };
+  const sudahTerbit = lama?.status === 'terbit';
+  const form = h('form', { class: 'isian', novalidate: true, oninput: () => { kotor = true; }, onsubmit: e => e.preventDefault() }, h('div', {}, h('span', { class: 'label' }, 'Foto'), kisi, h('small', {}, 'Paling banyak 5. Data lokasi di foto dihapus otomatis.')), nama.w, kat.w, harga.w, catatan.w, wajah, g,
+    h('button', { class: 'tombol penuh', type: 'button', onclick: simpan(true) }, sudahTerbit ? 'Simpan perubahan' : 'Terbitkan'), !sudahTerbit && h('button', { class: 'tombol tipis penuh', type: 'button', onclick: simpan(false) }, 'Simpan sebagai draf'));
+  susun();
+  return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, lama ? 'Ubah model' : 'Model baru'), h('a', { href: '#/model' }, 'Batal')), form);
+}
+/* ---------- Profil ---------- */
+function layarProfil() {
+  const p = profil ?? {}, g = kotakGalat(), pertama = !profil;
+  const nama = isian('Nama usaha', { nilai: p.nama, maxlength: '60', placeholder: 'Misalnya: Jahit Bu Siti' }), tampil = isian('Nama aplikasi Anda', { nilai: p.namaTampilan, maxlength: '30' }, `Muncul sebagai judul katalog dan ruang penjahit. Jika kosong, tertulis ${NAMA_ASLI}.`), daerah = isian('Daerah', { nilai: p.daerah, maxlength: '60', placeholder: 'Desa atau kecamatan' }, 'Cukup desa atau kecamatan. Alamat lengkap bisa diberikan lewat WhatsApp.'), wa = isian('Nomor WhatsApp', { type: 'tel', nilai: p.wa ? '0' + p.wa.slice(2) : '', placeholder: '0812...' }, 'Nomor ini terlihat oleh pelanggan.'), lama = isian('Perkiraan lama pengerjaan (hari)', { inputmode: 'numeric', nilai: p.lamaHari ?? '', maxlength: '3' }), ket = isian('Tentang jasa Anda', { tag: 'textarea', rows: 4, nilai: p.tentang, maxlength: '400' });
+  const radio = (v, t) => h('label', {}, h('input', { type: 'radio', name: 'status', value: v, checked: (p.status ?? 'buka') === v }), t);
+  const contohNama = h('span', {}), pratinjau = h('div', { class: 'pratinjau-nama', 'aria-live': 'polite' }, contohNama, h('br'), h('small', {}, `didukung ${NAMA_ASLI}`)), segarkan = () => { contohNama.textContent = namaTampil({ namaTampilan: tampil.e.value }); };
+  let disentuh = !pertama;
+  tampil.e.addEventListener('input', () => { disentuh = true; segarkan(); });
+  nama.e.addEventListener('input', () => { if (!disentuh) { tampil.e.value = nama.e.value.slice(0, 30); segarkan(); } });
+  tampil.w.append(pratinjau); segarkan();
+  const t = h('button', { class: 'tombol penuh' }, 'Simpan profil');
+  const form = h('form', { class: 'isian', novalidate: true, oninput: () => { kotor = true; }, onsubmit: e => { e.preventDefault(); kerjakan(t, 'Menyimpan...', g, async () => {
+    const nomorWa = rapikanWa(wa.e.value);
+    if (nama.e.value.trim().length < 2) throw new Error('Isi nama usaha dulu.');
+    if (!nomorWa) throw new Error('Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.');
+    const r = await minta('profil.simpan', { profil: { nama: nama.e.value, namaTampilan: tampil.e.value, daerah: daerah.e.value, wa: nomorWa, lamaHari: lama.e.value.replace(/\D/g, '') || null, tentang: ket.e.value, status: form.querySelector('[name=status]:checked').value } });
+    profil = r.profil; kotor = false; kabar('Profil tersimpan.');
+    if (pertama) location.hash = '#/model'; else gambar();
+  }); } }, nama.w, tampil.w, daerah.w, wa.w, h('fieldset', { class: 'pilihan' }, h('legend', {}, 'Status'), radio('buka', 'Menerima jahitan'), radio('penuh', 'Antrean penuh')), lama.w, ket.w, g, t);
+  return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, pertama ? 'Kenalkan usaha Anda' : 'Profil usaha')), form);
+}
+/* ---------- Lainnya ---------- */
+function layarLain() {
+  const g = kotakGalat();
+  return h('div', { class: 'lain' }, dukungan(), tentang(versi), h('section', { class: 'kartu' }, h('h2', {}, 'Akun'), h('p', {}, h('a', { href: D + 'panduan/' }, 'Ganti kata sandi atau perbarui skrip')), g,
+    h('button', { class: 'tombol tipis', type: 'button', onclick: e => kerjakan(e.currentTarget, 'Keluar...', g, async () => { try { await minta('keluar'); } catch (x) { if (x.kode !== 'HARUS_MASUK') throw x; } delete akun.sesi; simpanAkun(); model = profil = undefined; fotoLokal.clear(); history.replaceState(null, '', location.pathname); await masukUlang(); }) }, 'Keluar dari perangkat ini')));
+}
+akun.kode && akun.sesi ? muat() : akun.kode ? masukUlang() : layarAlamat();

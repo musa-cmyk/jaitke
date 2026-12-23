@@ -1,0 +1,18 @@
+.muka{display:grid;gap:36px;padding-block:28px 48px}
+.muka .logo{width:190px;margin-left:-8px}
+.muka h1{font-size:clamp(2.4rem,9.4vw,4.4rem);max-width:12ch}
+.muka .isi>p{max-width:46ch;margin:18px 0 24px;font-size:1.1rem}
+.contoh-foto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.contoh-foto img{aspect-ratio:3/4;object-fit:cover;border-radius:6px}
+.bagian{padding:48px 0}.bagian h2{font-size:clamp(1.7rem,5vw,2.4rem);margin-bottom:22px}
+.manfaat{display:grid;gap:24px}.manfaat p{max-width:44ch;margin-top:6px}
+.langkah{list-style:none;counter-reset:l;margin:0;padding:0;display:grid;gap:0}
+.langkah>li{counter-increment:l;position:relative;padding:20px 0 20px 52px;border-top:1px solid var(--garis)}
+.langkah>li::before{content:counter(l);position:absolute;left:0;top:16px;font:800 1.7rem var(--judul);color:var(--soga)}
+.langkah p{margin-top:6px;max-width:62ch}.langkah .tombol{margin-top:12px}.langkah ul{margin:8px 0 0;padding-left:20px}
+.kartu{padding:24px;border-radius:14px;background:var(--kain)}
+.kartu+.kartu{margin-top:16px}.kartu>*+*{margin-top:12px}
+.dukungan{display:flex;gap:20px;align-items:center;justify-content:space-between}.dukungan>*{margin:0}.dukungan p{margin:8px 0 14px}.qr{width:112px;border-radius:8px;flex:none}
+.tentang .logo{width:170px;margin-left:-6px}
+.balik{display:inline-block;padding:20px 0}
+@media(max-width:440px){.dukungan .qr{width:92px}}
+@media(min-width:800px){.muka{grid-template-columns:1.1fr 1fr;align-items:end;padding-block:40px 72px}.muka .logo{grid-column:1/-1;width:230px}.manfaat{grid-template-columns:repeat(3,1fr);gap:36px}.bagian{padding:72px 0}}

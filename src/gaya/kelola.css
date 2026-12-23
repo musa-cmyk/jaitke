@@ -1,0 +1,26 @@
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.lebar{max-width:720px}
+.atas{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px 14px}
+.atas h1{font-size:1.5rem;overflow-wrap:anywhere}
+.nav{position:fixed;inset:auto 0 0;z-index:5;display:flex;justify-content:center;background:var(--nila);padding-bottom:env(safe-area-inset-bottom)}
+.nav a{flex:1;max-width:200px;padding:17px 8px 15px;border-top:3px solid transparent;color:#C9CFE0;text-align:center;font-weight:600;text-decoration:none}.nav [aria-current]{color:var(--krem);border-color:#EE9A5D}.nav a:focus-visible{outline-offset:-4px}
+.judul{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 14px}
+.bagi{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 20px;border-radius:14px;background:var(--kain);margin-top:20px}
+.baris{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--garis)}
+.baris img,.baris .bingkai{width:72px;height:92px;object-fit:cover;border-radius:6px;background:var(--kain)}
+.baris h3{overflow-wrap:anywhere}.baris .teks-tombol{padding:12px 0}
+.cap{display:inline-block;margin-top:4px;font-size:.82rem;font-weight:600;color:var(--nila-muda)}.cap.terbit{color:#2F6841}
+.isian{display:grid;gap:20px;margin:22px 0}
+.isian label,.isian .label{display:block;font-weight:600;margin-bottom:6px}
+.isian input:not([type=radio]):not([type=checkbox]):not([type=file]),.isian textarea,.isian select{width:100%;min-height:50px;padding:11px 14px;border:1.5px solid #A9A08C;border-radius:10px;background:var(--putih)}
+.isian small{display:block;margin-top:6px}
+.pilihan{display:grid;gap:4px;border:0;padding:0;margin:0}.pilihan legend{padding:0;font-weight:600;margin-bottom:4px}.pilihan label{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;font-weight:400}.pilihan input{width:20px;height:20px;accent-color:var(--nila);flex:none}
+.foto-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.foto-form>div{position:relative}.foto-form img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:var(--kain)}
+.foto-form button{position:absolute;top:4px;right:4px;width:40px;height:40px;border:2px solid var(--krem);border-radius:50%;background:var(--nila);color:var(--krem);font-size:1.3rem;line-height:1}
+.tambah-foto{display:grid!important;place-items:center;aspect-ratio:3/4;padding:8px;border:2px dashed var(--soga);border-radius:6px;color:var(--soga-tua);text-align:center;cursor:pointer;margin:0!important}
+.tambah-foto input{position:absolute;opacity:0;width:1px;height:1px}.tambah-foto:focus-within{outline:3px solid var(--soga)}
+.pratinjau-nama{padding:18px;border-radius:10px;background:var(--kain);font:800 1.7rem/1.1 var(--judul);letter-spacing:-.02em;overflow-wrap:anywhere;margin-top:10px}.pratinjau-nama small{font:400 .82rem var(--isi);letter-spacing:0}
+.sempit{max-width:460px;margin:auto;padding:32px 20px}.sempit .logo{width:170px;margin:0 0 26px -6px}
+.lain{display:grid;gap:16px;margin-top:22px}.lain .kartu+.kartu{margin:0}
+@media(min-width:640px){.foto-form{grid-template-columns:repeat(5,1fr)}}
