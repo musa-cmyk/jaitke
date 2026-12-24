@@ -83,3 +83,26 @@ test('isi katalog asing diperiksa', () => {
   assert.equal(A.periksaKatalog({ app: 'jaitke', profil: null, model: [{ id: 'model-000001', foto: [{ b: 'https://jahat.id/x', k: '../..' }] }] }).model.length, 0);
 });
 test('hanya Drive API yang dipakai', async () => { const g = await ruang('ani'); await tambah(g, 'model-0001'); assert.ok(drive.catatan.every(c => /^\/(files|about)/.test(c.jalur))); });
+
+const U = (id, jumlah, lain = {}) => ({ uang: { id: 'uang-' + id, jenis: 'masuk', jumlah, ket: '', tanggal: '2026-01-10', ...lain } });
+test('uang: hitungan per bulan benar, termasuk pergantian tahun', async () => {
+  const g = await ruang('ani'); for (const x of [U('0001', 150000), U('0002', 50000, { jenis: 'keluar' }), U('0003', 200000, { tanggal: '2025-12-31' }), U('0004', 75000, { tanggal: '2026-01-31' })]) await g.jalankan('uang.simpan', x);
+  const { uang } = g.keadaan(), r = A.ringkasUang(uang, '2026-01'); assert.deepEqual([r.masuk, r.keluar, r.bersih, r.isi[0].id], [225000, 50000, 175000, 'uang-0004']); assert.equal(A.ringkasUang(uang, '2025-12').bersih, 200000);
+  assert.deepEqual([A.geserBulan('2026-01', -1), A.geserBulan('2025-12', 1), A.geserBulan('2026-05', 0)], ['2025-12', '2026-01', '2026-05']);
+});
+test('uang: hapus tidak dihitung dan bisa dipulihkan; kiriman ganda sekali saja', async () => {
+  const g = await ruang('ani'); await Promise.all([g.jalankan('uang.simpan', U('0001', 1000)), g.jalankan('uang.simpan', U('0001', 1000))]); assert.equal(g.keadaan().uang.length, 1);
+  await g.jalankan('uang.simpan', U('0001', 1000, { dihapus: true })); assert.equal(A.ringkasUang(g.keadaan().uang, '2026-01').masuk, 0); await g.jalankan('uang.simpan', U('0001', 1000, { dihapus: false })); assert.equal(A.ringkasUang(g.keadaan().uang, '2026-01').masuk, 1000);
+});
+test('uang: isian salah ditolak', async () => { const g = await ruang('ani'); for (const x of [U('0001', 0), U('0001', null), U('0001', -5), U('0001', 1.5), U('0001', 10, { tanggal: '2026-02-31' }), U('0001', 10, { tanggal: '2026-13-01' }), U('0001', 10, { tanggal: '2099-01-01' }), U('0001', 10, { tanggal: '' })]) await assert.rejects(g.jalankan('uang.simpan', x), kode('ISIAN')); assert.equal(g.keadaan().uang.length, 0); });
+test('uang: tidak pernah ada di katalog atau berkas umum, dan terpisah antarpenjahit', async () => {
+  const a = await ruang('ani'); await tambah(a, 'model-0001'); await a.jalankan('uang.simpan', U('0001', 987654, { ket: 'Rahasia Ani' })); await a.jalankan('model.terbit', { id: 'model-0001' }); await new Promise(r => setTimeout(r, 20));
+  for (const f of drive.milik('ani').filter(f => drive.umum(f.id) && f.isi)) assert.ok(!f.isi.includes('987654') && !f.isi.includes('Rahasia Ani'), f.name);
+  const lembar = drive.milik('ani').find(f => f.appProperties.jenis === 'lembarUang'); assert.equal(drive.umum(lembar.id), false); assert.match(String(lembar.isi), /"2026-01-10","Rahasia Ani","987654",""/);
+  const b = await ruang('budi'); assert.deepEqual(b.keadaan().uang, []);
+});
+test('uang: dua HP tidak saling menghapus, data lama tanpa catatan uang tetap terbuka', async () => {
+  const a = await ruang('ani'), berkas = drive.milik('ani').find(f => f.appProperties.jenis === 'data'), isi = JSON.parse(berkas.isi); delete isi.uang; berkas.isi = Buffer.from(JSON.stringify(isi));
+  const b = await ruang('ani', null); await b.jalankan('uang.simpan', U('0001', 1)); const { uang: u } = await a.jalankan('uang.simpan', U('0002', 2)); assert.equal(a.keadaan().uang.length, 2);
+  await new Promise(r => setTimeout(r, 5)); await b.jalankan('uang.simpan', { ...U('0002', 3), dasar: u.diubah }); await assert.rejects(a.jalankan('uang.simpan', { ...U('0002', 4), dasar: u.diubah }), kode('BENTROK'));
+});

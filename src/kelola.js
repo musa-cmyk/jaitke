@@ -2,20 +2,20 @@ import './gaya/huruf.js';
 import './gaya/beranda.css';
 import './gaya/kelola.css';
 import { h, isi, dialog, kabar, salin, simpanan } from './lib/dom.js';
-import { linkKatalog, namaTampil, ongkos, rapikanWa } from './lib/toko.js';
+import { linkKatalog, namaTampil, ongkos, rapikanWa, rupiah } from './lib/toko.js';
 import { masuk, muatPustaka, siapDipakai, tersambung, putuskan } from './lib/google.js';
 import { buatGudang } from './lib/gudang.js';
-import { Galat } from './lib/aturan.js';
+import { Galat, hariIni, ringkasUang, geserBulan } from './lib/aturan.js';
 import { kecilkanFoto, alamatBlob, pasangFoto } from './lib/foto.js';
 import { NAMA_ASLI, KATEGORI } from './konfigurasi.js';
 import { tombolLonceng } from './standar/lonceng.js';
-import { tentang, dukungan } from './standar/tentang.js';
+import { tentang, dukungan, ajakDukung } from './standar/tentang.js';
 const app = document.getElementById('app'), D = import.meta.env.BASE_URL, CAP = { draf: 'Draf', terbit: 'Tampil di katalog', sampah: 'Di Sampah' };
-let gudang = buatGudang(), akun = simpanan.ambil('ruang'), profil = akun?.profil, model = akun?.model, kotor = false, alamatTerakhir = location.hash;
+let gudang = buatGudang(), akun = simpanan.ambil('ruang'), profil = akun?.profil, model = akun?.model, uang = akun?.uang ?? [], bulan = hariIni().slice(0, 7), kotor = false, alamatTerakhir = location.hash;
 const lonceng = tombolLonceng(), fotoLokal = new Map(), pita = h('div', { class: 'pita', hidden: true });
 /* Salinan terakhir disimpan di HP supaya ruang penjahit langsung terbuka. */
-function catat(k) { if (k) { akun = k; profil = k.profil; model = k.model; } Object.assign(akun, { profil, model }); simpanan.simpan('ruang', akun); }
-function lupakan() { putuskan(); gudang = buatGudang(); akun = profil = model = undefined; fotoLokal.clear(); simpanan.hapus('ruang'); }
+function catat(k) { if (k) { akun = k; profil = k.profil; model = k.model; uang = k.uang; } Object.assign(akun, { profil, model, uang }); simpanan.simpan('ruang', akun); }
+function lupakan() { putuskan(); gudang = buatGudang(); akun = profil = model = undefined; uang = []; fotoLokal.clear(); simpanan.hapus('ruang'); }
 /* Dipanggil langsung dari ketukan. Setelah ini, data yang tampil pasti milik akun yang sedang masuk. */
 async function sambung(mulaiBaru) {
   const lama = akun?.akun;
@@ -71,7 +71,7 @@ function layarMasuk() {
 function gambar() {
   if (!model) return;
   kotor = false; alamatTerakhir = location.hash;
-  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, profil: layarProfil, lain: layarLain }[hal] ?? layarModel;
+  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, uang: layarUang, profil: layarProfil, lain: layarLain }[hal] ?? layarModel;
   document.title = `${namaTampil(profil)} · Ruang penjahit`;
   let apel = document.querySelector('meta[name=apple-mobile-web-app-title]');
   if (!apel) document.head.append(apel = h('meta', { name: 'apple-mobile-web-app-title' }));
@@ -79,7 +79,7 @@ function gambar() {
   const nav = (ke, teks, aktif) => h('a', { href: '#/' + ke, 'aria-current': aktif.includes(hal) ? 'page' : undefined }, teks);
   isi(app, pita, h('header', { class: 'lebar atas' }, h('div', {}, h('h1', {}, namaTampil(profil)), namaTampil(profil) !== NAMA_ASLI && h('small', {}, `didukung ${NAMA_ASLI}`)), lonceng), h('hr', { class: 'jelujur' }),
     h('main', { class: 'lebar' }, layar()),
-    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', '']), nav('profil', 'Profil', ['profil']), nav('lain', 'Lainnya', ['lain'])));
+    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', '']), nav('uang', 'Uang', ['uang']), nav('profil', 'Profil', ['profil']), nav('lain', 'Lainnya', ['lain'])));
   segarkanPita(); scrollTo(0, 0);
 }
 addEventListener('hashchange', () => {
@@ -179,6 +179,41 @@ function layarUbah(id) {
     h('button', { class: 'tombol penuh', type: 'button', onclick: simpan(true) }, sudahTerbit ? 'Simpan perubahan' : 'Terbitkan'), !sudahTerbit && h('button', { class: 'tombol tipis penuh', type: 'button', onclick: simpan(false) }, 'Simpan sebagai draf'));
   susun();
   return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, lama ? 'Ubah model' : 'Model baru'), h('a', { href: '#/model' }, 'Batal')), form);
+}
+/* ---------- Uang ---------- */
+const namaBulan = b => new Date(b + '-15T12:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }), namaTanggal = t => new Date(t + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+const uangTeks = n => (n < 0 ? '\u2212' : '') + rupiah(Math.abs(n));
+function layarUang() {
+  const w = h('div', {}), kini = hariIni().slice(0, 7);
+  const susun = () => {
+    const r = ringkasUang(uang, bulan), lalu = ringkasUang(uang, geserBulan(bulan, -1)), dihapus = uang.filter(u => u.dihapus && u.tanggal.startsWith(bulan)), hari = [...new Set(r.isi.map(u => u.tanggal))];
+    const geser = n => () => { bulan = geserBulan(bulan, n); susun(); };
+    const baris = u => h('button', { class: 'baris-uang', type: 'button', onclick: () => formUang(u) }, h('span', {}, u.ket || (u.jenis === 'masuk' ? 'Uang masuk' : 'Uang keluar')), h('b', { class: u.jenis }, (u.jenis === 'masuk' ? '+' : '\u2212') + rupiah(u.jumlah)));
+    isi(w, h('div', { class: 'bulan' }, h('button', { type: 'button', 'aria-label': 'Bulan sebelumnya', onclick: geser(-1) }, '‹'), h('h2', { 'aria-live': 'polite' }, namaBulan(bulan)), h('button', { type: 'button', 'aria-label': 'Bulan berikutnya', disabled: bulan >= kini, onclick: geser(1) }, '›')),
+      h('section', { class: 'ringkas' }, h('small', {}, 'Uang bersih'), h('strong', {}, uangTeks(r.bersih)), h('div', {}, h('span', {}, h('small', {}, 'Masuk'), rupiah(r.masuk)), h('span', {}, h('small', {}, 'Keluar'), rupiah(r.keluar))), lalu.isi.length > 0 && h('small', {}, `${namaBulan(geserBulan(bulan, -1))}: ${uangTeks(lalu.bersih)}`)),
+      h('div', { class: 'dua' }, h('button', { class: 'tombol', type: 'button', onclick: () => formUang({ jenis: 'masuk' }) }, 'Uang masuk'), h('button', { class: 'tombol tipis', type: 'button', onclick: () => formUang({ jenis: 'keluar' }) }, 'Uang keluar')),
+      hari.length ? hari.map(t => h('section', { class: 'hari' }, h('h3', {}, namaTanggal(t)), r.isi.filter(u => u.tanggal === t).map(baris))) : h('p', { class: 'jarak' }, bulan === kini ? 'Belum ada catatan bulan ini. Tekan "Uang masuk" setiap kali menerima bayaran jahitan.' : 'Tidak ada catatan di bulan ini.'),
+      dihapus.length > 0 && h('details', { class: 'dihapus' }, h('summary', {}, `${dihapus.length} catatan dihapus`), dihapus.map(baris)),
+      h('p', { class: 'jarak halus' }, 'Hanya Anda yang bisa melihat catatan ini. Salinannya ada di Google Sheet di folder Jaitke.'));
+  };
+  susun(); return w;
+}
+function formUang(u) {
+  const baru = !u.id, id = u.id ?? 'u-' + crypto.randomUUID(), g = kotakGalat();
+  const jumlah = isian('Jumlah (Rp)', { inputmode: 'numeric', autocomplete: 'off', class: 'besar', placeholder: '150.000', nilai: u.jumlah ? u.jumlah.toLocaleString('id-ID') : '' }), ket = isian('Keterangan (boleh kosong)', { maxlength: '100', nilai: u.ket, placeholder: u.jenis === 'keluar' ? 'Misalnya: benang dan resleting' : 'Misalnya: gamis Bu Ani' }), tgl = isian('Tanggal', { type: 'date', max: hariIni(), nilai: u.tanggal ?? hariIni() });
+  jumlah.e.addEventListener('input', () => { const a = jumlah.e.value.replace(/\D/g, '').slice(0, 9); jumlah.e.value = a ? Number(a).toLocaleString('id-ID') : ''; });
+  const kirim = (tombol, dihapus, pesan) => kerjakan(tombol, 'Menyimpan...', g, async () => {
+    const isiUang = dihapus === undefined ? { jumlah: Number(jumlah.e.value.replace(/\D/g, '')) || null, ket: ket.e.value, tanggal: tgl.e.value, dihapus: false } : { jumlah: u.jumlah, ket: u.ket, tanggal: u.tanggal, dihapus };
+    if (!isiUang.jumlah) throw new Error('Isi jumlah uangnya dulu.');
+    const r = await minta('uang.simpan', { uang: { id, jenis: u.jenis, ...isiUang }, dasar: u.diubah }), i = uang.findIndex(x => x.id === id);
+    if (i < 0) uang.push(r.uang); else uang[i] = r.uang;
+    catat(); bulan = r.uang.tanggal.slice(0, 7); d.close(); gambar(); kabar(pesan);
+    if (baru && r.uang.jenis === 'masuk') ajakDukung(uang.filter(x => x.jenis === 'masuk' && !x.dihapus).length);
+  });
+  const t = h('button', { class: 'tombol penuh' }, 'Simpan'), judul = u.jenis === 'masuk' ? 'Uang masuk' : 'Uang keluar';
+  const d = u.dihapus ? dialog('Catatan dihapus', h('p', {}, `${judul} ${rupiah(u.jumlah)}${u.ket ? ` · ${u.ket}` : ''}`), g, h('button', { class: 'tombol penuh', type: 'button', onclick: e => kirim(e.currentTarget, false, 'Catatan dipulihkan.') }, 'Pulihkan'))
+    : dialog(baru ? judul : `Ubah ${judul.toLowerCase()}`, h('form', { class: 'isian', novalidate: true, onsubmit: e => { e.preventDefault(); kirim(t, undefined, 'Tercatat.'); } }, jumlah.w, ket.w, tgl.w, g, t, !baru && h('button', { class: 'teks-tombol', type: 'button', onclick: e => kirim(e.currentTarget, true, 'Catatan dihapus. Bisa dipulihkan di bagian bawah.') }, 'Hapus catatan')));
+  if (baru) jumlah.e.focus();
 }
 /* ---------- Profil ---------- */
 function layarProfil() {

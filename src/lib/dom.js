@@ -14,7 +14,7 @@ export function h(tag, sifat, ...anak) {
 export const isi = (wadah, ...anak) => { wadah.replaceChildren(...anak.flat().filter(Boolean)); return wadah; };
 export const simpanan = {
   ambil(k) { try { return JSON.parse(localStorage.getItem('jaitke:' + k)); } catch { return null; } },
-  simpan(k, v) { try { localStorage.setItem('jaitke:' + k, JSON.stringify(v)); } catch { /* penyimpanan peramban tidak tersedia */ } },
+  simpan(k, v) { try { localStorage.setItem('jaitke:' + k, JSON.stringify(v)); } catch { this.hapus(k); } },
   hapus(k) { try { localStorage.removeItem('jaitke:' + k); } catch { /* sama */ } }
 };
 export function kabar(teks) {

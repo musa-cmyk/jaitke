@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-catatan-uang",
+      "type": "info",
+      "title": "Baru: catatan uang",
+      "body": "Buka menu Uang untuk mencatat uang masuk dan keluar, lalu lihat hasil bersih tiap bulan.",
+      "date": "2026-12-24",
+      "minVersion": "0.3.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-23-selamat-datang",
       "type": "info",
       "title": "Selamat datang di Jaitke",

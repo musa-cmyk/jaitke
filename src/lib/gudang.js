@@ -1,11 +1,11 @@
 // Penyimpanan milik penjahit di Google Drive. Setiap akun Google memiliki folder sendiri, jadi data antarpenjahit tidak pernah bertemu.
 import * as G from './google.js';
-import { Galat, dataKosong, rapikanProfil, simpanModel, ubahStatus, fotoTerbit, susunKatalog, susunCsv } from './aturan.js';
+import { Galat, dataKosong, rapikanProfil, simpanModel, ubahStatus, fotoTerbit, susunKatalog, susunCsv, susunCsvUang, catatUang } from './aturan.js';
 const JSONNYA = 'application/json', LEMBAR = 'application/vnd.google-apps.spreadsheet';
 const cap = jenis => ({ app: 'jaitke', jenis });
 export function buatGudang() {
   let akun, tempat, data, antre = Promise.resolve(), menyiapkan;
-  const baca = async () => { data = await (await G.unduh(tempat.data)).json(); if (data?.app !== 'jaitke') throw new Galat('RUSAK', 'Berkas data Jaitke di Drive Anda rusak. Pulihkan versi sebelumnya dari riwayat versi di Google Drive.'); return data; };
+  const baca = async () => { data = await (await G.unduh(tempat.data)).json(); if (data?.app !== 'jaitke') throw new Galat('RUSAK', 'Berkas data Jaitke di Drive Anda rusak. Pulihkan versi sebelumnya dari riwayat versi di Google Drive.'); data.uang ??= []; return data; };
   const tulis = () => G.isiBerkas(tempat.data, JSON.stringify(data), JSONNYA);
   /* Memakai folder yang sudah ada bila akun ini pernah masuk, atau membuat yang baru. */
   async function siapkan(mulaiBaru) {
@@ -19,7 +19,7 @@ export function buatGudang() {
     if (!ambil('katalog')) await G.bukaUmum(umum.id);
     const berkas = ambil('data') ?? await G.buatBerkas({ name: 'data-jaitke.json', parents: [pribadi.id], mimeType: JSONNYA, appProperties: cap('data') }, JSON.stringify(dataKosong()), JSONNYA);
     const katalog = ambil('katalog') ?? await G.buatBerkas({ name: 'katalog.json', parents: [umum.id], mimeType: JSONNYA, appProperties: cap('katalog') }, JSON.stringify(susunKatalog(dataKosong())), JSONNYA);
-    tempat = { akar: akar.id, pribadi: pribadi.id, umum: umum.id, data: berkas.id, katalog: katalog.id, lembar: ambil('lembar')?.id };
+    tempat = { akar: akar.id, pribadi: pribadi.id, umum: umum.id, data: berkas.id, katalog: katalog.id, lembar: ambil('lembar')?.id, lembarUang: ambil('lembarUang')?.id };
     await baca();
     if (data.revKatalog !== data.rev && data.profil) await selaraskan().catch(() => {});
   }
@@ -37,13 +37,15 @@ export function buatGudang() {
     await pindah(Object.keys(data.foto).filter(id => data.foto[id].umum && !terbit.has(id)), false);
     data.revKatalog = data.rev;
     await tulis();
-    salinKeLembar().catch(() => {});
+    salin('lembar', 'Daftar model Jaitke (salinan)', susunCsv).catch(() => {});
   }
-  async function salinKeLembar() {
-    const csv = susunCsv(data);
-    if (tempat.lembar) return G.isiBerkas(tempat.lembar, csv, 'text/csv');
-    tempat.lembar = (await G.buatBerkas({ name: 'Daftar model Jaitke (salinan)', parents: [tempat.akar], mimeType: LEMBAR, appProperties: cap('lembar') }, csv, 'text/csv')).id;
-  }
+  /* Salinan Sheet dikerjakan berurutan supaya isi lama tidak menimpa isi baru. */
+  let menyalin = Promise.resolve();
+  const salin = (jenis, name, susun) => (menyalin = menyalin.catch(() => {}).then(async () => {
+    const csv = susun(data);
+    if (tempat[jenis]) return G.isiBerkas(tempat[jenis], csv, 'text/csv');
+    tempat[jenis] = (await G.buatBerkas({ name, parents: [tempat.akar], mimeType: LEMBAR, appProperties: cap(jenis) }, csv, 'text/csv')).id;
+  }));
   const lengkap = m => ({ ...m, foto: m.foto.map(id => ({ id, ...data.foto[id] })) });
   /* Data terbaru selalu dibaca sebelum diubah supaya perubahan dari HP lain tidak hilang. */
   const ubah = kerja => (antre = antre.catch(() => {}).then(async () => {
@@ -53,6 +55,14 @@ export function buatGudang() {
     await tulis();
     try { await selaraskan(); } catch (g) { if (g.kode === 'HARUS_MASUK') throw g; throw new Galat('KATALOG', 'Data sudah tersimpan, tetapi katalog belum diperbarui. Tekan sekali lagi.'); }
     return hasil;
+  }));
+  /* Catatan uang tidak menyentuh katalog, jadi cukup satu kali baca dan satu kali tulis. */
+  const ubahUang = d => (antre = antre.catch(() => {}).then(async () => {
+    await baca();
+    const u = catatUang(data, d.uang, d.dasar);
+    await tulis();
+    salin('lembarUang', 'Catatan uang Jaitke (salinan)', susunCsvUang).catch(() => {});
+    return { uang: u };
   }));
   async function unggah({ id, besar, kecil, ulang }) {
     if (!/^f-[a-f0-9-]{36}$/.test(id)) throw new Galat('ISI_RUSAK', 'Tanda pengenal foto tidak sah.');
@@ -64,6 +74,7 @@ export function buatGudang() {
   }
   const AKSI = {
     'profil.simpan': d => ubah(x => { x.profil = rapikanProfil(d.profil); }).then(() => ({ profil: data.profil })),
+    'uang.simpan': ubahUang,
     'foto.unggah': unggah,
     'foto.ambil': async d => { const f = data.foto[d.id]; if (!f) throw new Galat('TIDAK_ADA', 'Foto tidak ditemukan.'); return { berkas: await (await G.unduh(d.besar ? f.b : f.k)).blob() }; },
     'model.simpan': d => ubah(x => simpanModel(x, d.model, d.dasar)).then(m => ({ model: lengkap(m) })),
@@ -74,7 +85,7 @@ export function buatGudang() {
   };
   return {
     async buka(mulaiBaru) { await (menyiapkan ??= siapkan(mulaiBaru).finally(() => { menyiapkan = undefined; })); return this.keadaan(); },
-    keadaan: () => ({ akun: { id: akun.permissionId, email: akun.emailAddress }, katalog: tempat.katalog, akar: tempat.akar, profil: data.profil, model: data.model.map(lengkap) }),
+    keadaan: () => ({ akun: { id: akun.permissionId, email: akun.emailAddress }, katalog: tempat.katalog, akar: tempat.akar, profil: data.profil, model: data.model.map(lengkap), uang: data.uang }),
     siap: () => !!tempat,
     jalankan: (aksi, d = {}) => AKSI[aksi](d)
   };

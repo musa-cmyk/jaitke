@@ -27,3 +27,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .tombol-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;padding:10px 20px;border:1.5px solid #747775;border-radius:10px;background:#fff;color:#1F1F1F;font-weight:600}.tombol-google:disabled{opacity:.6;cursor:progress}
 .jarak{margin:14px 0 22px}.sempit .pesan-galat{margin-bottom:16px}
 .pita{background:var(--nila);color:var(--krem);font-size:.92rem}.pita .lebar{display:flex;align-items:center;justify-content:space-between;gap:12px}.pita .teks-tombol{color:#EE9A5D;padding:12px 0}
+.bulan{display:flex;align-items:center;justify-content:space-between;margin:18px 0 12px}.bulan h2::first-letter{text-transform:uppercase}
+.bulan button{width:48px;height:48px;border:0;background:none;font-size:2rem;line-height:1}.bulan button:disabled{opacity:.25;cursor:default}
+.ringkas{padding:22px 20px;border-radius:14px;background:var(--nila);color:var(--krem)}.ringkas small{display:block;color:#C9CFE0}
+.ringkas strong{display:block;margin:2px 0 16px;font:800 clamp(2rem,10vw,2.8rem)/1.1 var(--judul);letter-spacing:-.02em;overflow-wrap:anywhere}
+.ringkas>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-weight:600}.ringkas>div+small{margin-top:14px;padding-top:12px;border-top:1px solid rgb(251 246 236/.2)}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 8px}
+.hari{padding-top:18px}.hari h3{font:600 .875rem var(--isi);letter-spacing:0;color:var(--nila-muda);margin-bottom:4px}
+.baris-uang{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:52px;padding:12px 0;border:0;border-top:1px solid var(--garis);background:none;text-align:left}
+.baris-uang span{overflow-wrap:anywhere}.baris-uang b{flex:none;font-variant-numeric:tabular-nums}.baris-uang .masuk{color:#2F6841}.baris-uang .keluar{color:var(--soga-tua)}
+.dihapus{margin-top:26px}.dihapus summary{min-height:44px;padding:10px 0;color:var(--nila-muda);cursor:pointer}.dihapus .baris-uang{opacity:.65;text-decoration:line-through}
+.isian .besar{font:800 1.7rem var(--judul)}.dialog .isian{margin:0}
+.nav a{padding-inline:4px}

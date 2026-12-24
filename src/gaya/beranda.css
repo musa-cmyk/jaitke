@@ -15,4 +15,4 @@
 .tentang .logo{width:170px;margin-left:-6px}
 .balik{display:inline-block;padding:20px 0}
 @media(max-width:440px){.dukungan .qr{width:92px}}
-@media(min-width:800px){.muka{grid-template-columns:1.1fr 1fr;align-items:end;padding-block:40px 72px}.muka .logo{grid-column:1/-1;width:230px}.manfaat{grid-template-columns:repeat(3,1fr);gap:36px}.bagian{padding:72px 0}}
+@media(min-width:800px){.muka{grid-template-columns:1.1fr 1fr;align-items:end;padding-block:40px 72px}.muka .logo{grid-column:1/-1;width:230px}.manfaat{grid-template-columns:repeat(2,1fr);gap:32px 48px}.bagian{padding:72px 0}}

@@ -1,6 +1,6 @@
 # Jaitke
 
-Etalase dan catatan untuk penjahit. *Jaitke* berasal dari bahasa Jawa, artinya "minta dijahitkan".
+Etalase dan catatan uang untuk penjahit. *Jaitke* berasal dari bahasa Jawa, artinya "minta dijahitkan".
 
 - **Situs:** https://musa-cmyk.github.io/jaitke/
 - **Contoh katalog:** https://musa-cmyk.github.io/jaitke/katalog/?t=contoh
@@ -10,7 +10,7 @@ Penjahit memajang model, membagikan satu link, lalu pelanggan bertanya lewat Wha
 
 ## Status
 
-Versi 0.2.0, masih uji coba. Yang sudah ada: masuk dengan Google, profil usaha, model dan foto, serta katalog. Pesanan, DP, dan keuangan menyusul.
+Versi 0.3.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
 
 ## Cara kerja
 
@@ -20,7 +20,7 @@ Penjahit cukup menekan "Masuk dengan Google". Jaitke membuat folder di Google Dr
 - **Izin terbatas.** Jaitke memakai izin `drive.file`: hanya berkas yang dibuatnya sendiri.
 - **Yang publik hanya katalog.** Foto dipindah ke folder umum hanya selama modelnya terbit. Foto yang pernah terbit mungkin sudah disimpan orang lain.
 - **Data lokasi di foto dihapus** sebelum diunggah.
-- **Salinan Sheet.** Daftar model disalin ke Google Sheet supaya mudah dibaca. Mengubah Sheet itu tidak mengubah katalog.
+- **Salinan Sheet.** Daftar model dan catatan uang disalin ke dua Google Sheet supaya mudah dibaca. Mengubah Sheet itu tidak mengubah isi aplikasi.
 - **Nama sendiri.** Judul memakai nama pilihan penjahit. Nama Jaitke tetap tercantum di Tentang dan bagian bawah katalog.
 
 ## Memasang di alamat sendiri

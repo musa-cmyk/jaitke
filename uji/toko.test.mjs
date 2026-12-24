@@ -23,3 +23,4 @@ test('berkas info selaras', () => {
   const i = JSON.parse(readFileSync('meta/info.json', 'utf8')); assert.equal(i.schema, 1); assert.equal(i.donation.saweria, K.SAWERIA);
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).version, K.VERSI_APP); assert.ok(readFileSync('NOTICE', 'utf8').includes(K.ATRIBUSI));
 });
+test('ajakan dukungan: sekali setelah 20, tunda 30 hari, bisa dimatikan', async () => { const { perluAjak } = await import('../src/standar/tentang.js'); const H = 864e5; assert.deepEqual([perluAjak(19, null, 0), perluAjak(20, null, 0), perluAjak(25, 100 * H, 110 * H), perluAjak(25, 100 * H, 131 * H), perluAjak(99, 'selesai', 0)], [false, true, false, true, false]); });

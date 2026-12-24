@@ -9,7 +9,7 @@ export function bilangan(v) {
   if (!Number.isInteger(n) || n <= 0 || n > 1e9) throw new Galat('ISIAN', 'Angka harus bulat dan lebih dari 0.');
   return n;
 }
-export const dataKosong = () => ({ app: 'jaitke', skema: 1, rev: 0, revKatalog: -1, profil: null, model: [], foto: {} });
+export const dataKosong = () => ({ app: 'jaitke', skema: 1, rev: 0, revKatalog: -1, profil: null, model: [], foto: {}, uang: [] });
 export function rapikanProfil(x = {}) {
   const lama = bilangan(x.lamaHari), wa = rapikanWa(x.wa);
   const p = { nama: teks(x.nama, 60), namaTampilan: teks(x.namaTampilan, 30), daerah: teks(x.daerah, 60), wa, status: x.status === 'penuh' ? 'penuh' : 'buka', lamaHari: lama && lama <= 365 ? lama : null, tentang: teks(x.tentang, 400) };
@@ -66,8 +66,33 @@ export function periksaKatalog(j) {
   };
 }
 // Salinan yang mudah dibaca di Google Sheet. Teks yang mirip rumus diberi tanda petik supaya tetap teks.
-export function susunCsv(d) {
+function buatCsv(baris) {
   const sel = v => { let s = String(v ?? '').replace(/\s*\n\s*/g, ' '); if (typeof v === 'string' && /^[=+\-@']/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const status = { draf: 'Draf', terbit: 'Tampil di katalog', sampah: 'Sampah' };
-  return [['Nama model', 'Kategori', 'Ongkos mulai', 'Status', 'Keterangan', 'Dibuat', 'Diubah'], ...d.model.map(m => [m.nama, m.kategori, m.ongkosMulai ?? '', status[m.status], m.catatan, m.dibuat.slice(0, 10), m.diubah.slice(0, 10)])].map(b => b.map(sel).join(',')).join('\r\n');
+  return baris.map(b => b.map(sel).join(',')).join('\r\n');
 }
+export function susunCsv(d) {
+  const status = { draf: 'Draf', terbit: 'Tampil di katalog', sampah: 'Sampah' };
+  return buatCsv([['Nama model', 'Kategori', 'Ongkos mulai', 'Status', 'Keterangan', 'Dibuat', 'Diubah'], ...d.model.map(m => [m.nama, m.kategori, m.ongkosMulai ?? '', status[m.status], m.catatan, m.dibuat.slice(0, 10), m.diubah.slice(0, 10)])]);
+}
+
+/* ---------- Catatan uang: tidak pernah masuk ke katalog ---------- */
+export const hariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const tanggalSah = t => /^20\d\d-\d\d-\d\d$/.test(t) && new Date(t + 'T00:00:00Z').toISOString().slice(0, 10) === t;
+export function catatUang(d, x, dasar) {
+  if (!/^[a-z0-9-]{8,40}$/.test(String(x.id))) throw new Galat('ISI_RUSAK', 'Tanda pengenal data tidak sah.');
+  const i = d.uang.findIndex(u => u.id === x.id), lama = d.uang[i], kini = new Date().toISOString(), jumlah = bilangan(x.jumlah);
+  if (!jumlah) throw new Galat('ISIAN', 'Isi jumlah uangnya dulu.');
+  let sah = false; try { sah = tanggalSah(String(x.tanggal)); } catch { /* tanggal seperti 31 Februari */ }
+  if (!sah) throw new Galat('ISIAN', 'Tanggal belum benar.');
+  if (x.tanggal > hariIni()) throw new Galat('ISIAN', 'Tanggalnya belum lewat. Catat uang yang sudah diterima atau dikeluarkan.');
+  const u = { id: x.id, jenis: x.jenis === 'keluar' ? 'keluar' : 'masuk', jumlah, ket: teks(x.ket, 100), tanggal: x.tanggal, dihapus: x.dihapus === true, dibuat: lama?.dibuat ?? kini, diubah: kini };
+  if (lama && dasar !== undefined && lama.diubah !== dasar && !['jenis', 'jumlah', 'ket', 'tanggal', 'dihapus'].every(k => lama[k] === u[k])) throw new Galat('BENTROK', 'Catatan ini baru saja diubah dari perangkat lain. Buka ulang catatannya supaya perubahan itu tidak tertimpa.');
+  if (i < 0) d.uang.push(u); else d.uang[i] = u;
+  return u;
+}
+export function ringkasUang(uang, bulan) {
+  const isi = uang.filter(u => !u.dihapus && u.tanggal.startsWith(bulan)), jumlah = j => isi.filter(u => u.jenis === j).reduce((n, u) => n + u.jumlah, 0), masuk = jumlah('masuk'), keluar = jumlah('keluar');
+  return { masuk, keluar, bersih: masuk - keluar, isi: isi.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat.localeCompare(a.dibuat)) };
+}
+export function geserBulan(bulan, n) { const [t, b] = bulan.split('-').map(Number), x = t * 12 + b - 1 + n; return `${Math.floor(x / 12)}-${String(x % 12 + 1).padStart(2, '0')}`; }
+export const susunCsvUang = d => buatCsv([['Tanggal', 'Keterangan', 'Uang masuk', 'Uang keluar'], ...d.uang.filter(u => !u.dihapus).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.dibuat.localeCompare(b.dibuat)).map(u => [u.tanggal, u.ket, u.jenis === 'masuk' ? u.jumlah : '', u.jenis === 'keluar' ? u.jumlah : ''])]);
