@@ -59,3 +59,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .judul .tombol{padding-inline:14px;white-space:nowrap}.tambah-foto{align-content:center;gap:6px}.tambah-foto .tanda{width:28px;height:28px}
 .bulat{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--kain)}.bulat .tanda{width:18px;height:18px}.baris-uang .bulat+span{flex:1}
 .dua .tombol{padding-inline:10px;white-space:nowrap}
+.luring{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 20px;background:var(--nila);color:var(--krem);font-size:.9rem}
+.tunda{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--kain)}.tunda .tombol{padding-inline:14px}.tunda .pesan-galat{grid-column:1/-1;border:0;padding:0}
+@media(max-width:420px){.tunda{grid-template-columns:1fr}}
+.tanpa-internet .kirim{display:none}

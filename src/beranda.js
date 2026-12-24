@@ -3,6 +3,7 @@ import './gaya/beranda.css';
 import { h, isi } from './lib/dom.js';
 import { NAMA_ASLI, PEMBUAT } from './konfigurasi.js';
 import { tentang, dukungan } from './standar/tentang.js';
+import { tanda } from './lib/tanda.js';
 import { CONTOH } from './contoh.js';
 const D = import.meta.env.BASE_URL, manfaat = (j, t) => h('div', {}, h('h3', {}, j), h('p', {}, t));
 isi(document.getElementById('app'),
@@ -19,6 +20,6 @@ isi(document.getElementById('app'),
     h('section', { class: 'bagian', style: 'padding-top:0' }, h('h2', {}, 'Mulai memakai'), h('ol', { class: 'langkah' },
       h('li', {}, h('h3', {}, 'Masuk dengan Google'), h('p', {}, 'Tidak ada yang perlu dipasang. Tempat menyimpan data dibuat otomatis.'), h('a', { class: 'tombol tipis', href: D + 'kelola/' }, 'Masuk')),
       h('li', {}, h('h3', {}, 'Tambahkan model'), h('p', {}, 'Ambil foto dari HP, beri nama dan ongkos, lalu terbitkan.')),
-      h('li', {}, h('h3', {}, 'Bagikan link'), h('p', {}, 'Kirim ke pelanggan atau pasang di status dan bio.')))),
+      h('li', {}, h('h3', {}, 'Bagikan link'), h('p', {}, 'Kirim ke pelanggan atau pasang di status dan bio.'))), h('p', { class: 'deret', style: 'margin-top:22px' }, h('a', { class: 'tombol tipis', href: D + 'panduan/' }, tanda('buku'), 'Panduan bergambar'), h('a', { class: 'berikon', href: D + 'panduan/#pasang' }, tanda('ponsel'), 'Pasang di layar utama HP'))),
     dukungan(), tentang()),
   h('footer', { class: 'lebar kaki' }, `by ${PEMBUAT} · `, h('a', { href: D + 'privasi/' }, 'Privasi')));

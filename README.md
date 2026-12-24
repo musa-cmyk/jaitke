@@ -5,12 +5,13 @@ Etalase dan catatan uang untuk penjahit. *Jaitke* berasal dari bahasa Jawa, arti
 - **Situs:** https://musa-cmyk.github.io/jaitke/
 - **Contoh katalog:** https://musa-cmyk.github.io/jaitke/katalog/?t=contoh
 - **Ruang penjahit:** https://musa-cmyk.github.io/jaitke/kelola/
+- **Panduan bergambar:** https://musa-cmyk.github.io/jaitke/panduan/
 
 Penjahit memajang model, membagikan satu link, lalu pelanggan bertanya lewat WhatsApp. Pelanggan tidak perlu memasang aplikasi atau masuk akun.
 
 ## Status
 
-Versi 0.5.1, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
+Versi 0.6.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
 
 ## Cara kerja
 
@@ -24,6 +25,7 @@ Penjahit cukup menekan "Masuk dengan Google". Jaitke membuat folder di Google Dr
 - **Sampah 30 hari.** Model yang dihapus bisa dipulihkan selama 30 hari dan sisa harinya terlihat. Setelah itu datanya dihapus saat aplikasi tersambung ke Google, dan fotonya dipindah ke Sampah Google Drive.
 - **Jumlah pesanan diisi penjahit.** Pesanan berlangsung di WhatsApp, jadi angka "Dipesan" di katalog bukan penilaian dari pelanggan.
 - **Rekap uang** untuk satu tahun atau rentang tanggal pilihan.
+- **Tanpa internet.** Ruang penjahit tetap terbuka setelah pernah dibuka sekali. Catatan uang disimpan di HP, lalu dikirim setelah tersambung ke Google. Menyimpan model dan foto tetap membutuhkan internet.
 - **Salinan Sheet.** Daftar model dan catatan uang disalin ke dua Google Sheet supaya mudah dibaca. Mengubah Sheet itu tidak mengubah isi aplikasi.
 - **Nama sendiri.** Judul memakai nama pilihan penjahit. Nama Jaitke tetap tercantum di Tentang dan bagian bawah katalog.
 
@@ -46,6 +48,8 @@ npm run dev
 npm test
 npm run build && python3 uji/peramban.py   # uji alur lengkap, butuh playwright dan pillow
 ```
+
+Gambar panduan diambil dari tampilan aplikasi. Perbarui dengan `python3 uji/gambar-panduan.py` setelah tampilannya berubah.
 
 Semua uji memakai Google Drive tiruan dengan beberapa akun.
 

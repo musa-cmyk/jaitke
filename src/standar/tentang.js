@@ -11,7 +11,7 @@ export function tentang() {
 }
 export function dukungan() {
   const pesan = h('p', {}, 'Aplikasi ini gratis, tanpa iklan, dan open source. Kalau terbantu, traktir kopi pengembangnya.'), link = luar(linkDukungan(null), 'Dukung lewat Saweria');
-  link.className = 'tombol tipis'; link.prepend(tanda('kopi'));
+  link.className = 'tombol tipis';
   ambilInfo().then(i => { if (i?.donation?.message) pesan.textContent = i.donation.message; link.href = linkDukungan(i); });
   return h('section', { class: 'kartu dukungan' }, h('div', {}, h('h2', {}, 'Dukung pengembang'), pesan, link), h('img', { src: import.meta.env.BASE_URL + 'qr-dukung.svg', alt: 'QR menuju halaman Saweria pengembang', class: 'qr' }));
 }

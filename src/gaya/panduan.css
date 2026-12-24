@@ -1,0 +1,9 @@
+.panduan{padding-bottom:24px}.panduan h1{font-size:clamp(2rem,8vw,3.2rem);max-width:16ch;margin-bottom:20px}
+.pembuka{max-width:58ch;margin:20px 0;font-size:1.08rem}
+.pilih{display:grid;grid-template-columns:1fr 1fr;max-width:460px;padding:4px;border-radius:12px;background:var(--kain)}.pilih+.pilih{margin-top:12px}
+.pilih button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px;border:0;border-radius:9px;background:none;color:var(--nila-muda);font-weight:600}.pilih [aria-pressed=true]{background:var(--putih);color:var(--nila)}
+.langkah.bergambar{margin-top:26px}.bergambar>li{display:grid;gap:18px;padding-block:24px 30px}.bergambar h3{font-size:1.25rem}
+.bergambar img{width:min(290px,100%);height:auto;border-radius:16px;border:1px solid var(--garis)}
+.panduan ul{margin:10px 0 0;padding-left:20px}.panduan ul li{margin-top:4px;padding-left:2px}
+.panduan .kartu{margin:20px 0 26px;max-width:640px}
+@media(min-width:720px){.bergambar>li{grid-template-columns:1fr 290px;gap:48px;padding-block:32px}}

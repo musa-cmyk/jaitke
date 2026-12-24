@@ -140,3 +140,28 @@ test('rekap: batas tanggal ikut dihitung, bulan urut, catatan dihapus tidak dihi
   assert.deepEqual([r.masuk, r.keluar, r.bersih, r.bulan.length], [150, 30, 120, 12]); assert.deepEqual([r.bulan[0], r.bulan[5].ada, r.bulan[11].bersih], [{ b: '2026-01', masuk: 100, keluar: 30, bersih: 70, ada: true }, false, 50]);
   assert.deepEqual(A.rekapUang(u, '2025-12-31', '2026-01-01').bulan.map(x => [x.b, x.bersih]), [['2025-12', 1], ['2026-01', 100]]);
 });
+
+/* Catatan tanpa internet */
+const { bacaTunda, tundaUang, selesaiTunda, tandaiMasalah, pakaiPunyaHp, tumpuk, kosongkanTunda } = await import('../src/lib/tunda.js');
+const wadah = new Map(); globalThis.localStorage = { getItem: k => wadah.get(k) ?? null, setItem: (k, v) => { if (wadah.penuh) throw new Error('penuh'); wadah.set(k, v); }, removeItem: k => wadah.delete(k) };
+test.beforeEach(() => { wadah.clear(); wadah.penuh = false; });
+const kirimTunda = async (g, akun) => { const daftar = bacaTunda(akun), hasil = await g.jalankan('uang.susulkan', { daftar }); hasil.forEach((x, i) => x.uang ? selesaiTunda(akun, daftar[i], x.uang) : tandaiMasalah(akun, daftar[i].uang.id, { kode: x.galat.kode, kini: x.kini })); return hasil; };
+test('tunda: tersimpan per akun, isian salah ditolak, HP penuh diberi tahu', () => {
+  tundaUang('ani', [], U('0001', 5).uang); assert.equal(bacaTunda('ani').length, 1); assert.deepEqual(bacaTunda('budi'), []);
+  assert.throws(() => tundaUang('ani', [], U('0002', 0).uang), kode('ISIAN')); wadah.penuh = true; assert.throws(() => tundaUang('ani', [], U('0003', 5).uang), kode('HP_PENUH')); wadah.penuh = false; assert.equal(bacaTunda('ani').length, 1); kosongkanTunda('ani'); assert.equal(wadah.size, 0);
+});
+test('tunda: dikirim sekali walau balasan pertama hilang', async () => {
+  const g = await ruang('ani'); tundaUang('ani', [], U('0001', 10).uang); tundaUang('ani', [], U('0002', 20).uang);
+  await g.jalankan('uang.susulkan', { daftar: bacaTunda('ani') }); await kirimTunda(g, 'ani'); assert.deepEqual(bacaTunda('ani'), []); assert.deepEqual(g.keadaan().uang.map(u => u.jumlah), [10, 20]);
+});
+test('tunda: putus saat mengirim tidak menghilangkan catatan', async () => { const g = await ruang('ani'); tundaUang('ani', [], U('0001', 10).uang); drive.gagal = r => r.m === 'PATCH' ? [403] : null; await assert.rejects(kirimTunda(g, 'ani')); assert.equal(bacaTunda('ani').length, 1); drive.gagal = null; await kirimTunda(g, 'ani'); assert.equal((await ruang('ani', null)).keadaan().uang.length, 1); });
+test('tunda: diubah lagi selama dikirim, perubahan terakhir ikut terkirim', async () => {
+  const g = await ruang('ani'); tundaUang('ani', [], U('0001', 10).uang); const daftar = bacaTunda('ani'), [{ uang: jadi }] = await g.jalankan('uang.susulkan', { daftar }); await new Promise(r => setTimeout(r, 5));
+  tundaUang('ani', g.keadaan().uang, U('0001', 99).uang); selesaiTunda('ani', daftar[0], jadi); assert.equal(bacaTunda('ani').length, 1); await kirimTunda(g, 'ani'); assert.deepEqual([bacaTunda('ani').length, g.keadaan().uang[0].jumlah], [0, 99]);
+});
+test('tunda: bentrok dengan HP lain ditandai, yang lain tetap terkirim, lalu bisa dipilih', async () => {
+  const a = await ruang('ani'); const { uang: u } = await a.jalankan('uang.simpan', U('0001', 100)); await new Promise(r => setTimeout(r, 5)); await a.jalankan('uang.simpan', { ...U('0001', 200), dasar: u.diubah });
+  tundaUang('ani', [u], U('0001', 300).uang, u.diubah); tundaUang('ani', [u], U('0001', 350).uang, 'diabaikan'); tundaUang('ani', [u], U('0002', 7).uang); await kirimTunda(a, 'ani');
+  const [t, ...lain] = bacaTunda('ani'); assert.deepEqual([lain.length, t.masalah.kode, t.masalah.kini.jumlah, t.dasar], [0, 'BENTROK', 200, u.diubah]); assert.deepEqual(a.keadaan().uang.map(x => x.jumlah), [200, 7]); assert.deepEqual(tumpuk(a.keadaan().uang, [t]).map(x => x.jumlah), [350, 7]);
+  pakaiPunyaHp('ani', 'uang-0001'); await kirimTunda(a, 'ani'); assert.deepEqual([bacaTunda('ani').length, a.keadaan().uang[0].jumlah], [0, 350]);
+});

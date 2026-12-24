@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-tanpa-internet-panduan",
+      "type": "info",
+      "title": "Baru: catat uang tanpa internet dan panduan bergambar",
+      "body": "Catatan uang kini tersimpan di HP saat tidak ada internet, lalu dikirim setelah tersambung. Panduan bergambar untuk memulai usaha dan memasang Jaitke di layar utama ada di menu Lainnya.",
+      "date": "2026-12-24",
+      "minVersion": "0.6.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-24-sampah-rekap-pesanan",
       "type": "info",
       "title": "Baru: rekap uang, jumlah pesanan, dan Sampah 30 hari",

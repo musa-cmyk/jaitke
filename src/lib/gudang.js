@@ -69,12 +69,13 @@ export function buatGudang() {
     return hasil;
   }));
   /* Catatan uang tidak menyentuh katalog, jadi cukup satu kali baca dan satu kali tulis. */
-  const ubahUang = d => (antre = antre.catch(() => {}).then(async () => {
+  const susulkanUang = daftar => (antre = antre.catch(() => {}).then(async () => {
     await baca();
-    const u = catatUang(data, d.uang, d.dasar);
+    const hasil = daftar.map(d => { try { return { uang: catatUang(data, d.uang, d.dasar) }; } catch (galat) { return { galat, kini: data.uang.find(u => u.id === d.uang.id) }; } });
+    if (!hasil.some(x => x.uang)) return hasil;
     await tulis();
     salin('lembarUang', 'Catatan uang Jaitke (salinan)', susunCsvUang).catch(() => {});
-    return { uang: u };
+    return hasil;
   }));
   async function unggah({ id, besar, kecil, ulang }) {
     if (!/^f-[a-f0-9-]{36}$/.test(id)) throw new Galat('ISI_RUSAK', 'Tanda pengenal foto tidak sah.');
@@ -86,7 +87,8 @@ export function buatGudang() {
   }
   const AKSI = {
     'profil.simpan': d => ubah(x => { x.profil = rapikanProfil(d.profil); }).then(() => ({ profil: data.profil })),
-    'uang.simpan': ubahUang,
+    'uang.susulkan': d => susulkanUang(d.daftar),
+    'uang.simpan': async d => { const [{ uang, galat }] = await susulkanUang([d]); if (galat) throw galat; return { uang }; },
     'foto.unggah': unggah,
     'foto.ambil': async d => { const f = data.foto[d.id]; if (!f) throw new Galat('TIDAK_ADA', 'Foto tidak ditemukan.'); return { berkas: await (await G.unduh(d.besar ? f.b : f.k)).blob() }; },
     'model.simpan': d => ubah(x => simpanModel(x, d.model, d.dasar)).then(m => ({ model: lengkap(m) })),
