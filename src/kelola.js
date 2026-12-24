@@ -8,7 +8,7 @@ import { pdfRekap } from './lib/pdf.js';
 import { tombolBerkas } from './lib/berkas.js';
 import { unduhFotoUmum, masuk, muatPustaka, siapDipakai, tersambung, putuskan } from './lib/google.js';
 import { buatGudang } from './lib/gudang.js';
-import { Galat, hariIni, ringkasUang, geserBulan, bandingBulan, rekapUang, sisaSampah, HARI_SAMPAH } from './lib/aturan.js';
+import { Galat, hariIni, ringkasUang, geserBulan, bandingBulan, rekapUang, cariUang, kelompokHari, jumlahBersih, sisaSampah, HARI_SAMPAH } from './lib/aturan.js';
 import { kecilkanFoto, alamatBlob, pasangFoto } from './lib/foto.js';
 import { bacaTunda, tundaUang, selesaiTunda, tandaiMasalah, pakaiPunyaHp, lepasTunda, kosongkanTunda, tumpuk } from './lib/tunda.js';
 import { tombolPasang, terpasang, simpanAplikasi } from './lib/pasang.js';
@@ -95,8 +95,9 @@ function layarMasuk() {
 /* ---------- Kerangka ---------- */
 function gambar() {
   if (!model) return;
+  const gulir = alamatTerakhir === location.hash ? scrollY : 0;
   kotor = false; alamatTerakhir = location.hash; kurang.clear();
-  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, ucapan: layarUcapan, uang: layarUang, profil: layarProfil, rekap: layarRekap, lain: layarLain }[hal] ?? layarModel;
+  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, ucapan: layarUcapan, uang: layarUang, riwayat: layarRiwayat, profil: layarProfil, rekap: layarRekap, lain: layarLain }[hal] ?? layarModel;
   document.title = `${namaTampil(profil)} · Ruang penjahit`;
   let apel = document.querySelector('meta[name=apple-mobile-web-app-title]');
   if (!apel) document.head.append(apel = h('meta', { name: 'apple-mobile-web-app-title' }));
@@ -104,8 +105,8 @@ function gambar() {
   const nav = (ke, teks, aktif, gbr) => h('a', { href: '#/' + ke, 'aria-current': aktif.includes(hal) ? 'page' : undefined }, tanda(gbr), teks);
   isi(app, h('header', { class: 'lebar atas' }, h('div', {}, h('h1', {}, namaTampil(profil)), namaTampil(profil) !== NAMA_ASLI && h('small', { class: 'didukung' }, 'didukung ', tulisanLogo())), lonceng), h('hr', { class: 'jelujur' }), luring,
     h('main', { class: 'lebar' }, layar()),
-    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', 'ucapan', ''], 'baju'), nav('uang', 'Uang', ['uang', 'rekap'], 'dompet'), nav('profil', 'Profil', ['profil'], 'toko'), nav('lain', 'Lainnya', ['lain'], 'lainnya')));
-  scrollTo(0, 0);
+    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', 'ucapan', ''], 'baju'), nav('uang', 'Uang', ['uang', 'riwayat', 'rekap'], 'dompet'), nav('profil', 'Profil', ['profil'], 'toko'), nav('lain', 'Lainnya', ['lain'], 'lainnya')));
+  scrollTo(0, hal === 'riwayat' ? gulir : 0);
 }
 addEventListener('hashchange', () => {
   if (location.hash === alamatTerakhir) return;
@@ -272,29 +273,55 @@ function batang(data, terpilih, pilih) {
   }));
 }
 function grafik(pilih) {
-  const kini = hariIni().slice(0, 7), akhir = geserBulan(bulan, 5) < kini ? geserBulan(bulan, 5) : kini, data = Array.from({ length: 6 }, (_, i) => geserBulan(akhir, i - 5)).map(b => ({ b, n: ringkasUang(uang, b).bersih }));
-  if (!uang.some(u => !u.dihapus)) return null;
-  const x = bandingBulan(uang, bulan);
+  const kini = hariIni().slice(0, 7), data = Array.from({ length: 6 }, (_, i) => geserBulan(kini, i - 5)).map(b => ({ b, n: ringkasUang(uang, b).bersih })), x = bandingBulan(uang, kini);
   const nama = b => namaBulan(b).split(' ')[0], arah = x.selisih > 0 ? 'naik' : x.selisih < 0 ? 'turun' : 'sama';
   const kalimat = !x.ada ? `Belum ada catatan ${nama(x.lalu)} untuk dibandingkan.` : `${{ naik: '▲ Naik', turun: '▼ Turun', sama: 'Sama' }[arah]}${x.selisih ? ' ' + rupiah(Math.abs(x.selisih)) : ''} dibanding ${nama(x.lalu)}${x.berjalan ? ` sampai tanggal ${Number(hariIni().slice(8))}` : ''}.`;
   return h('section', { class: 'grafik' }, h('h3', {}, 'Uang bersih 6 bulan'), h('p', { class: x.ada ? arah : '' }, kalimat),
-    batang(data, bulan, pilih));
+    batang(data, kini, pilih));
 }
+const daftarTunda = () => new Map(bacaTunda(akun.akun.id).map(t => [t.uang.id, t]));
+function barisUang(u, menunggu, waktu) {
+  const t = menunggu.get(u.id);
+  return h('button', { class: 'baris-uang', type: 'button', onclick: () => t?.masalah ? pilihVersi(t) : formUang(u) }, h('i', { class: `bulat ${u.jenis}` }, tanda(u.jenis)), h('span', {}, u.ket || (u.jenis === 'masuk' ? 'Uang masuk' : 'Uang keluar'), waktu && h('small', {}, waktu), t && h('small', {}, t.masalah ? 'Perlu diperiksa' : 'Belum terkirim')), h('b', { class: u.jenis }, (u.jenis === 'masuk' ? '+' : '\u2212') + rupiah(u.jumlah)));
+}
+const pilihBulan = geser => h('div', { class: 'bulan' }, h('button', { type: 'button', 'aria-label': 'Bulan sebelumnya', onclick: () => geser(-1) }, '‹'), h('h2', { 'aria-live': 'polite' }, namaBulan(bulan)), h('button', { type: 'button', 'aria-label': 'Bulan berikutnya', disabled: bulan >= hariIni().slice(0, 7), onclick: () => geser(1) }, '›'));
+const hariDekat = t => { const k = new Date(); k.setDate(k.getDate() - 1); const kemarin = `${k.getFullYear()}-${String(k.getMonth() + 1).padStart(2, '0')}-${String(k.getDate()).padStart(2, '0')}`; return t === hariIni() ? 'Hari ini' : t === kemarin ? 'Kemarin' : namaTanggal(t); };
+/* Halaman Uang sengaja pendek: tiga catatan yang paling baru dicatat. Selebihnya ada di Riwayat. */
+const TERAKHIR = 3;
 function layarUang() {
   const w = h('div', {}), kini = hariIni().slice(0, 7);
   const susun = () => {
-    const menunggu = new Map(bacaTunda(akun.akun.id).map(t => [t.uang.id, t])), r = ringkasUang(uang, bulan), dihapus = uang.filter(u => u.dihapus && u.tanggal.startsWith(bulan)), hari = [...new Set(r.isi.map(u => u.tanggal))];
-    const geser = n => () => { bulan = geserBulan(bulan, n); susun(); };
-    const baris = u => h('button', { class: 'baris-uang', type: 'button', onclick: () => menunggu.get(u.id)?.masalah ? pilihVersi(menunggu.get(u.id)) : formUang(u) }, h('i', { class: `bulat ${u.jenis}` }, tanda(u.jenis)), h('span', {}, u.ket || (u.jenis === 'masuk' ? 'Uang masuk' : 'Uang keluar'), menunggu.has(u.id) && h('small', {}, menunggu.get(u.id).masalah ? 'Perlu diperiksa' : 'Belum terkirim')), h('b', { class: u.jenis }, (u.jenis === 'masuk' ? '+' : '\u2212') + rupiah(u.jumlah)));
-    isi(w, kotakTunda(), h('div', { class: 'bulan' }, h('button', { type: 'button', 'aria-label': 'Bulan sebelumnya', onclick: geser(-1) }, '‹'), h('h2', { 'aria-live': 'polite' }, namaBulan(bulan)), h('button', { type: 'button', 'aria-label': 'Bulan berikutnya', disabled: bulan >= kini, onclick: geser(1) }, '›')),
-      h('section', { class: 'ringkas' }, h('small', {}, 'Uang bersih'), h('strong', {}, uangTeks(r.bersih)), h('div', {}, h('span', {}, h('small', {}, 'Masuk'), rupiah(r.masuk)), h('span', {}, h('small', {}, 'Keluar'), rupiah(r.keluar)))), 
+    const menunggu = daftarTunda(), r = ringkasUang(uang, bulan), terakhir = [...r.isi].sort((a, b) => b.dibuat.localeCompare(a.dibuat)).slice(0, TERAKHIR);
+    isi(w, kotakTunda(), pilihBulan(n => { bulan = geserBulan(bulan, n); susun(); }),
+      h('section', { class: 'ringkas' }, h('small', {}, 'Uang bersih'), h('strong', {}, uangTeks(r.bersih)), h('div', {}, h('span', {}, h('small', {}, 'Masuk'), rupiah(r.masuk)), h('span', {}, h('small', {}, 'Keluar'), rupiah(r.keluar)))),
       h('div', { class: 'dua' }, h('button', { class: 'tombol', type: 'button', onclick: () => formUang({ jenis: 'masuk' }) }, tanda('masuk'), 'Uang masuk'), h('button', { class: 'tombol tipis', type: 'button', onclick: () => formUang({ jenis: 'keluar' }) }, tanda('keluar'), 'Uang keluar')),
-      h('p', {}, h('a', { class: 'ke-rekap', href: '#/rekap' }, tanda('rekap'), 'Rekap setahun atau tanggal pilihan')),
-      grafik(b => { bulan = b; susun(); }),
-      hari.length ? hari.map(t => h('section', { class: 'hari' }, h('h3', {}, namaTanggal(t)), r.isi.filter(u => u.tanggal === t).map(baris))) : h('p', { class: 'jarak' }, bulan === kini ? 'Belum ada catatan bulan ini. Tekan "Uang masuk" setiap kali menerima bayaran jahitan.' : 'Tidak ada catatan di bulan ini.'),
-      dihapus.length > 0 && h('details', { class: 'dihapus' }, h('summary', {}, `${dihapus.length} catatan dihapus`), dihapus.map(baris)),
+      terakhir.length ? h('section', { class: 'hari' }, h('h3', {}, 'Catatan terakhir'), terakhir.map(u => barisUang(u, menunggu, hariDekat(u.tanggal)))) : h('p', { class: 'jarak' }, bulan === kini ? 'Belum ada catatan bulan ini. Tekan "Uang masuk" setiap kali menerima bayaran jahitan.' : 'Tidak ada catatan di bulan ini.'),
+      uang.length > 0 && h('a', { class: 'tombol tipis penuh ke-riwayat', href: '#/riwayat', onclick: () => { Object.assign(riwayat, { cari: '', saring: '', buka: new Map() }); } }, r.isi.length > TERAKHIR ? `Lihat semua (${r.isi.length})` : 'Buka riwayat'),
+      h('a', { class: 'ke-rekap', href: '#/rekap' }, tanda('rekap'), h('span', {}, 'Grafik 6 bulan dan rekap'), h('i', { 'aria-hidden': 'true' }, '›')),
       h('p', { class: 'jarak halus' }, 'Hanya Anda yang bisa melihat catatan ini. Salinannya ada di Google Sheet di folder Jaitke.'));
   };
+  susun(); return w;
+}
+/* ---------- Riwayat ---------- */
+/* Diingat selama aplikasi terbuka, supaya pencarian dan hari yang dibuka tidak hilang setelah mengubah satu catatan. */
+const riwayat = { cari: '', saring: '', buka: new Map() }, MAKS_CARI = 100;
+function layarRiwayat() {
+  const w = h('div', {}), atas = h('div', {}), hasil = h('div', {}), jumlahHasil = h('p', { class: 'halus', 'aria-live': 'polite' });
+  const cari = h('input', { type: 'search', 'aria-label': 'Cari catatan', placeholder: 'Cari nama atau keterangan', autocomplete: 'off', oninput: () => { riwayat.cari = cari.value; susun(); } }); cari.value = riwayat.cari;
+  const saring = h('div', { class: 'cara', role: 'group', 'aria-label': 'Saring catatan' }, [['', 'Semua'], ['masuk', 'Masuk'], ['keluar', 'Keluar']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(riwayat.saring === v), onclick: e => { riwayat.saring = v; saring.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); susun(); } }, t)));
+  function susun() {
+    const menunggu = daftarTunda(), semua = cariUang(uang, { cari: riwayat.cari, jenis: riwayat.saring, bulan }), mencari = riwayat.cari.trim() !== '', tampil = mencari ? semua.slice(0, MAKS_CARI) : semua, hari = kelompokHari(tampil), dihapus = uang.filter(u => u.dihapus && u.tanggal.startsWith(bulan));
+    isi(atas, mencari ? null : pilihBulan(n => { bulan = geserBulan(bulan, n); riwayat.buka.clear(); susun(); }));
+    jumlahHasil.hidden = !mencari;
+    jumlahHasil.textContent = !mencari ? '' : !semua.length ? 'Tidak ada catatan yang cocok.' : `${semua.length} catatan dari semua bulan, bersih ${uangTeks(jumlahBersih(semua))}.${semua.length > MAKS_CARI ? ` Yang tampil ${MAKS_CARI} terbaru.` : ''}`;
+    isi(hasil, hari.map(({ tanggal, isi: x, bersih }, i) => {
+      const terbuka = riwayat.buka.get(tanggal) ?? (mencari || i === 0);
+      return h('details', { class: 'lipat', open: terbuka, ontoggle: e => { if (e.currentTarget.open !== terbuka || riwayat.buka.has(tanggal)) riwayat.buka.set(tanggal, e.currentTarget.open); } },
+        h('summary', {}, h('span', {}, mencari ? tanggalPendek(tanggal + 'T12:00:00') : hariDekat(tanggal), h('small', {}, `${x.length} catatan`)), h('b', { class: bersih < 0 ? 'keluar' : 'masuk' }, uangTeks(bersih))), x.map(u => barisUang(u, menunggu)));
+    }), !mencari && !hari.length && h('p', { class: 'jarak' }, riwayat.saring ? `Tidak ada uang ${riwayat.saring} di bulan ini.` : 'Tidak ada catatan di bulan ini.'),
+      !mencari && dihapus.length > 0 && h('details', { class: 'dihapus' }, h('summary', {}, `${dihapus.length} catatan dihapus`), dihapus.map(u => barisUang(u, menunggu, namaTanggal(u.tanggal)))));
+  }
+  isi(w, h('div', { class: 'judul' }, h('h2', {}, 'Riwayat uang'), h('a', { href: '#/uang' }, 'Kembali')), kotakTunda(), h('div', { class: 'isian cari' }, cari), saring, atas, jumlahHasil, hasil);
   susun(); return w;
 }
 function kotakTunda() {
@@ -313,22 +340,22 @@ function pilihVersi(t) {
     kini && [h('h3', {}, 'Di Google'), h('p', {}, isiCatatan(kini))], h('button', { class: 'tombol tipis penuh', type: 'button', onclick: () => { lepasTunda(id, t.uang.id); uang = kini ? tumpuk(uang, [{ uang: kini }]) : uang.filter(u => u.id !== t.uang.id); catat(); selesai(kini ? 'Catatan di Google dipakai.' : 'Catatan dibuang.'); } }, kini ? 'Pakai yang di Google' : 'Buang catatan ini'), g);
 }
 /* ---------- Rekap ---------- */
-const rekap = { cara: 'tahun', tahun: Number(hariIni().slice(0, 4)), dari: geserBulan(hariIni().slice(0, 7), -2) + '-01', sampai: hariIni() };
+const rekap = { cara: 'enam', tahun: Number(hariIni().slice(0, 4)), dari: geserBulan(hariIni().slice(0, 7), -2) + '-01', sampai: hariIni() };
 function layarRekap() {
   const w = h('div', {}), hasil = h('div', {}), bukaBulan = b => { bulan = b; location.hash = '#/uang'; };
   const hitung = () => {
-    const [dari, sampai] = rekap.cara === 'tahun' ? [`${rekap.tahun}-01-01`, `${rekap.tahun}-12-31`] : [rekap.dari, rekap.sampai];
+    const [dari, sampai] = rekap.cara === 'enam' ? [geserBulan(hariIni().slice(0, 7), -5) + '-01', hariIni()] : rekap.cara === 'tahun' ? [`${rekap.tahun}-01-01`, `${rekap.tahun}-12-31`] : [rekap.dari, rekap.sampai];
     if (!dari || !sampai || dari > sampai) return isi(hasil, h('p', { class: 'pesan-galat', role: 'alert' }, dari && sampai ? 'Tanggal awal harus sebelum tanggal akhir.' : 'Isi kedua tanggalnya dulu.'));
     const r = rekapUang(uang, dari, sampai), kini = hariIni().slice(0, 7), data = r.bulan.filter(x => x.b <= kini), ada = data.filter(x => x.ada);
     isi(hasil, h('section', { class: 'ringkas' }, h('small', {}, 'Uang bersih'), h('strong', {}, uangTeks(r.bersih)), h('div', {}, h('span', {}, h('small', {}, 'Masuk'), rupiah(r.masuk)), h('span', {}, h('small', {}, 'Keluar'), rupiah(r.keluar)))),
-      !ada.length ? h('p', { class: 'jarak' }, 'Tidak ada catatan di waktu ini.') : [data.length > 1 && data.length <= 12 && h('section', { class: 'grafik' }, h('h3', {}, 'Uang bersih per bulan'), batang(data.map(x => ({ b: x.b, n: x.bersih })), null, bukaBulan)),
+      !ada.length ? h('p', { class: 'jarak' }, 'Tidak ada catatan di waktu ini.') : [rekap.cara === 'enam' ? grafik(bukaBulan) : data.length > 1 && data.length <= 12 && h('section', { class: 'grafik' }, h('h3', {}, 'Uang bersih per bulan'), batang(data.map(x => ({ b: x.b, n: x.bersih })), null, bukaBulan)),
         h('section', { class: 'hari' }, h('h3', {}, 'Rincian per bulan'), ada.reverse().map(x => h('button', { class: 'baris-uang', type: 'button', onclick: () => bukaBulan(x.b) }, h('span', {}, namaBulan(x.b), h('small', {}, `Masuk ${rupiah(x.masuk)} · Keluar ${rupiah(x.keluar)}`)), h('b', { class: x.bersih < 0 ? 'keluar' : 'masuk' }, uangTeks(x.bersih))))), h('p', { class: 'jarak' }, h('button', { class: 'tombol tipis penuh', type: 'button', onclick: () => unduhRekap(r, dari, sampai) }, tanda('dokumen'), 'Buat PDF rekap'))]);
   };
   const susun = () => {
     const cara = (v, t) => h('button', { type: 'button', 'aria-pressed': String(rekap.cara === v), onclick: () => { rekap.cara = v; susun(); } }, t), tahunIni = Number(hariIni().slice(0, 4)), geser = n => () => { rekap.tahun += n; susun(); };
     const tgl = (label, k) => isian(label, { type: 'date', max: hariIni(), nilai: rekap[k], onchange: e => { rekap[k] = e.target.value; hitung(); } }).w;
-    isi(w, h('div', { class: 'judul' }, h('h2', {}, 'Rekap uang'), h('a', { href: '#/uang' }, 'Kembali')), h('div', { class: 'cara', role: 'group', 'aria-label': 'Waktu rekap' }, cara('tahun', 'Setahun'), cara('tanggal', 'Pilih tanggal')),
-      rekap.cara === 'tahun' ? h('div', { class: 'bulan' }, h('button', { type: 'button', 'aria-label': 'Tahun sebelumnya', disabled: rekap.tahun <= 2000, onclick: geser(-1) }, '‹'), h('h2', { 'aria-live': 'polite' }, String(rekap.tahun)), h('button', { type: 'button', 'aria-label': 'Tahun berikutnya', disabled: rekap.tahun >= tahunIni, onclick: geser(1) }, '›'))
+    isi(w, h('div', { class: 'judul' }, h('h2', {}, 'Rekap uang'), h('a', { href: '#/uang' }, 'Kembali')), h('div', { class: 'cara', role: 'group', 'aria-label': 'Waktu rekap' }, cara('enam', '6 bulan'), cara('tahun', 'Setahun'), cara('tanggal', 'Pilih tanggal')),
+      rekap.cara === 'enam' ? null : rekap.cara === 'tahun' ? h('div', { class: 'bulan' }, h('button', { type: 'button', 'aria-label': 'Tahun sebelumnya', disabled: rekap.tahun <= 2000, onclick: geser(-1) }, '‹'), h('h2', { 'aria-live': 'polite' }, String(rekap.tahun)), h('button', { type: 'button', 'aria-label': 'Tahun berikutnya', disabled: rekap.tahun >= tahunIni, onclick: geser(1) }, '›'))
         : h('div', { class: 'isian dua' }, tgl('Dari tanggal', 'dari'), tgl('Sampai tanggal', 'sampai')), hasil);
     hitung();
   };

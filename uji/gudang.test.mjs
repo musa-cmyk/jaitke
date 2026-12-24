@@ -184,3 +184,9 @@ test('PDF: letak benda benar, teks aman, banyak halaman', () => {
   for (const [, n, isi] of s.matchAll(/\/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/g)) assert.equal(isi.length, Number(n)); assert.ok(Number(s.match(/\/Count (\d+)/)[1]) >= 4); assert.ok(s.includes('(\\)Tj ET)')); assert.equal(bersihkan('“Bu” 🎉 – é'), '"Bu" - é');
 });
 test('promosi: nama panjang dipotong, nomor WA mudah dibaca', () => { const ukur = t => t.length; assert.deepEqual(pecah('Gamis motif silang untuk pesta', ukur, 12, 2), ['Gamis motif', 'silang untu…']); assert.deepEqual(pecah('Rok', ukur, 12, 2), ['Rok']); assert.deepEqual(pecah('Superpanjangsekalinama', ukur, 10, 2), ['Superpanj…']); assert.equal(waRapi('6281234567890'), '0812-3456-7890'); });
+
+test('riwayat: cari di semua bulan, saring, dan kelompok per hari', () => {
+  const c = (id, tanggal, jenis, jumlah, ket, dihapus = false) => ({ id, tanggal, jenis, jumlah, ket, dihapus, dibuat: '2026-01-0' + id }), u = [c(1, '2026-12-24', 'masuk', 250000, 'Gamis Bu Ani'), c(2, '2026-12-24', 'keluar', 40000, 'Benang'), c(3, '2026-12-20', 'masuk', 5000, ''), c(4, '2025-01-02', 'masuk', 9000, 'Rok bu ani'), c(5, '2026-12-24', 'masuk', 1, 'Bu Ani batal', true)], id = o => A.cariUang(u, { bulan: '2026-12', ...o }).map(x => x.id);
+  assert.deepEqual(id({}), [2, 1, 3]); assert.deepEqual(id({ jenis: 'keluar' }), [2]); assert.deepEqual(id({ cari: ' ANI  bu ' }), [1, 4]); assert.deepEqual(id({ cari: 'Rp40.000' }), [2]); assert.deepEqual(id({ cari: '250000' }), [1]); assert.deepEqual(id({ cari: '(' }), []);
+  assert.deepEqual(A.kelompokHari(A.cariUang(u, { bulan: '2026-12' })).map(x => [x.tanggal, x.isi.length, x.bersih]), [['2026-12-24', 2, 210000], ['2026-12-20', 1, 5000]]);
+});

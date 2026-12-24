@@ -129,6 +129,17 @@ export function ringkasUang(uang, bulan) {
   return { masuk, keluar, bersih: masuk - keluar, isi: isi.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat.localeCompare(a.dibuat)) };
 }
 export function geserBulan(bulan, n) { const [t, b] = bulan.split('-').map(Number), x = t * 12 + b - 1 + n; return `${Math.floor(x / 12)}-${String(x % 12 + 1).padStart(2, '0')}`; }
+export const jumlahBersih = isi => isi.reduce((n, u) => n + (u.jenis === 'masuk' ? u.jumlah : -u.jumlah), 0);
+/* Tanpa kata pencarian hanya satu bulan; dengan pencarian, semua bulan. Terbaru di atas. */
+export function cariUang(uang, { cari = '', jenis = '', bulan }) {
+  const kata = cari.toLowerCase().split(/\s+/).filter(Boolean);
+  return uang.filter(u => !u.dihapus && (!jenis || u.jenis === jenis) && (kata.length ? kata.every(k => { const angka = k.replace(/^rp|[.]/g, ''); return u.ket.toLowerCase().includes(k) || (/^\d{3,}$/.test(angka) && String(u.jumlah) === angka); }) : u.tanggal.startsWith(bulan)))
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat.localeCompare(a.dibuat));
+}
+export function kelompokHari(isi) {
+  const m = new Map(); for (const u of isi) m.has(u.tanggal) ? m.get(u.tanggal).push(u) : m.set(u.tanggal, [u]);
+  return [...m].map(([tanggal, x]) => ({ tanggal, isi: x, bersih: jumlahBersih(x) }));
+}
 /* Jumlah uang dalam rentang tanggal (kedua ujungnya ikut), lengkap dengan rincian per bulan. */
 export function rekapUang(uang, dari, sampai) {
   const isi = uang.filter(u => !u.dihapus && u.tanggal >= dari && u.tanggal <= sampai), bulan = [];

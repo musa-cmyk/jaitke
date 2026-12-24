@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-riwayat-uang",
+      "type": "info",
+      "title": "Menu Uang lebih ringkas",
+      "body": "Halaman Uang kini hanya menampilkan 3 catatan terakhir. Semua catatan ada di Riwayat, dilipat per hari dan bisa dicari. Grafik 6 bulan pindah ke Rekap.",
+      "date": "2026-12-24",
+      "minVersion": "0.8.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-24-promosi-ucapan-pdf",
       "type": "info",
       "title": "Baru: gambar promosi, kata pelanggan, dan PDF rekap",
