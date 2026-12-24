@@ -8,7 +8,7 @@ export const VERSI_APP = '0.2.0';
 export const INFO = 'https://raw.githubusercontent.com/musa-cmyk/jaitke/main/meta/info.json';
 export const SAWERIA = 'https://saweria.co/pixeldev';
 // Keduanya bukan rahasia: pengamannya adalah pembatasan alamat situs dan jenis layanan di Google Cloud.
-export const ID_KLIEN = import.meta.env?.VITE_ID_KLIEN ?? '';
-export const KUNCI_API = import.meta.env?.VITE_KUNCI_API ?? '';
+export const ID_KLIEN = import.meta.env?.VITE_ID_KLIEN ?? '248830548075-l57980rghuugqlhtgeectdt3jiu4mmvg.apps.googleusercontent.com';
+export const KUNCI_API = import.meta.env?.VITE_KUNCI_API ?? 'AIzaSyBHdV40HZFFlwakZscH_6apbwr0Jt-Dlmw';
 export const IZIN = 'https://www.googleapis.com/auth/drive.file';
 export const KATEGORI = ['Gamis', 'Kebaya', 'Kemeja', 'Seragam', 'Rok', 'Celana', 'Anak', 'Permak', 'Lainnya'];

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 process.env.NODE_ENV = 'test';
 import { register } from 'node:module';
 // konfigurasi.js mengambil ID klien dan kunci API dari Vite; di sini diganti nilai uji.
-register('data:text/javascript,' + encodeURIComponent(`export async function load(u,c,n){const r=await n(u,c);if(u.endsWith('/konfigurasi.js'))r.source=String(r.source).replace(/import\\.meta\\.env\\?\\.VITE_KUNCI_API \\?\\? ''/,"'kunci-uji'").replace(/import\\.meta\\.env\\?\\.VITE_ID_KLIEN \\?\\? ''/,"'id-uji'");return r}`));
+register('data:text/javascript,' + encodeURIComponent(`export async function load(u,c,n){const r=await n(u,c);if(u.endsWith('/konfigurasi.js'))r.source=String(r.source).replace(/import\\.meta\\.env\\?\\.VITE_KUNCI_API \\?\\? '[^']*'/,"'kunci-uji'").replace(/import\\.meta\\.env\\?\\.VITE_ID_KLIEN \\?\\? '[^']*'/,"'id-uji'");return r}`));
 const { buatDrive } = await import('./drive-tiruan.mjs');
 const G = await import('../src/lib/google.js');
 const { buatGudang } = await import('../src/lib/gudang.js');
