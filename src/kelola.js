@@ -3,7 +3,10 @@ import './gaya/beranda.css';
 import './gaya/kelola.css';
 import { h, isi, dialog, kabar, salin, simpanan, tulisanLogo, bintang } from './lib/dom.js';
 import { linkKatalog, namaTampil, ongkos, rapikanWa, rupiah } from './lib/toko.js';
-import { masuk, muatPustaka, siapDipakai, tersambung, putuskan } from './lib/google.js';
+import { gambarPromosi } from './lib/promosi.js';
+import { pdfRekap } from './lib/pdf.js';
+import { tombolBerkas } from './lib/berkas.js';
+import { unduhFotoUmum, masuk, muatPustaka, siapDipakai, tersambung, putuskan } from './lib/google.js';
 import { buatGudang } from './lib/gudang.js';
 import { Galat, hariIni, ringkasUang, geserBulan, bandingBulan, rekapUang, sisaSampah, HARI_SAMPAH } from './lib/aturan.js';
 import { kecilkanFoto, alamatBlob, pasangFoto } from './lib/foto.js';
@@ -93,7 +96,7 @@ function layarMasuk() {
 function gambar() {
   if (!model) return;
   kotor = false; alamatTerakhir = location.hash; kurang.clear();
-  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, uang: layarUang, profil: layarProfil, rekap: layarRekap, lain: layarLain }[hal] ?? layarModel;
+  const [, hal = 'model', id] = location.hash.split('/'), layar = { model: layarModel, ubah: () => layarUbah(id), sampah: layarSampah, ucapan: layarUcapan, uang: layarUang, profil: layarProfil, rekap: layarRekap, lain: layarLain }[hal] ?? layarModel;
   document.title = `${namaTampil(profil)} · Ruang penjahit`;
   let apel = document.querySelector('meta[name=apple-mobile-web-app-title]');
   if (!apel) document.head.append(apel = h('meta', { name: 'apple-mobile-web-app-title' }));
@@ -101,7 +104,7 @@ function gambar() {
   const nav = (ke, teks, aktif, gbr) => h('a', { href: '#/' + ke, 'aria-current': aktif.includes(hal) ? 'page' : undefined }, tanda(gbr), teks);
   isi(app, h('header', { class: 'lebar atas' }, h('div', {}, h('h1', {}, namaTampil(profil)), namaTampil(profil) !== NAMA_ASLI && h('small', { class: 'didukung' }, 'didukung ', tulisanLogo())), lonceng), h('hr', { class: 'jelujur' }), luring,
     h('main', { class: 'lebar' }, layar()),
-    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', ''], 'baju'), nav('uang', 'Uang', ['uang', 'rekap'], 'dompet'), nav('profil', 'Profil', ['profil'], 'toko'), nav('lain', 'Lainnya', ['lain'], 'lainnya')));
+    h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', 'ucapan', ''], 'baju'), nav('uang', 'Uang', ['uang', 'rekap'], 'dompet'), nav('profil', 'Profil', ['profil'], 'toko'), nav('lain', 'Lainnya', ['lain'], 'lainnya')));
   scrollTo(0, 0);
 }
 addEventListener('hashchange', () => {
@@ -155,6 +158,7 @@ const baris = m => h('div', { class: 'baris' }, gambarModel(m), h('div', {}, h('
 function layarModel() {
   const d = urut().filter(m => m.status !== 'sampah'), nSampah = model.length - d.length, link = linkKatalog(akun.katalog);
   return h('div', {}, h('section', { class: 'bagi' }, h('div', {}, h('h3', {}, 'Link katalog Anda'), h('small', {}, `${d.filter(m => m.status === 'terbit').length} model tampil`)), h('div', { class: 'deret' }, h('button', { class: 'tombol', type: 'button', onclick: () => bagikan({ title: namaTampil(profil), url: link }) }, tanda('bagikan'), 'Bagikan'), h('a', { href: link, target: '_blank', rel: 'noopener' }, 'Lihat'))),
+    h('p', { class: 'ke-ucapan' }, h('a', { class: 'berikon', href: '#/ucapan' }, tanda('ucapan'), `Kata pelanggan${akun.testimoni?.length ? ` (${akun.testimoni.length})` : ''}`)),
     h('div', { class: 'judul' }, h('h2', {}, 'Model'), h('div', { class: 'deret' }, h('a', { class: 'lonceng', href: '#/sampah', 'aria-label': nSampah ? `Sampah, ${nSampah} model` : 'Sampah, kosong', title: 'Sampah' }, tanda('sampah'), nSampah > 0 && h('span', { class: 'jumlah' }, String(nSampah))), h('a', { class: 'tombol tipis', href: '#/ubah/baru' }, tanda('tambah'), 'Tambah model'))),
     d.length ? d.map(baris) : h('p', {}, 'Belum ada model. Tambahkan jahitan pertama yang ingin Anda pamerkan. Baru mulai? ', h('a', { href: D + 'panduan/' }, 'Buka panduan bergambar'), '.'));
 }
@@ -178,12 +182,30 @@ async function bagikan(isiBagi) {
   try { if (navigator.share) return await navigator.share(isiBagi); } catch (e) { if (e.name === 'AbortError') return; }
   salin(isiBagi.url ?? isiBagi.text);
 }
+/* Foto model yang terbit bisa diambil tanpa izin Google, jadi tidak perlu menyambung dulu. */
+const fotoBesar = async m => fotoLokal.get(m.foto[0].id)?.besar ?? (tersambung() && gudang.siap() ? (await minta('foto.ambil', { id: m.foto[0].id, besar: true })).berkas : await unduhFotoUmum(m.foto[0].b));
+function promosikan(m) {
+  let ukuran = 'status', warna = 'terang', giliran = 0, alamat;
+  const g = kotakGalat(), pratinjau = h('img', { class: 'pratinjau-promosi', alt: `Gambar promosi ${m.nama}` }), aksi = h('div', { class: 'aksi-promosi' }), foto = fotoBesar(m);
+  const saklar = (label, x, kini, pilih) => { const w = h('div', { class: 'cara', role: 'group', 'aria-label': label }, x.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(v === kini), onclick: e => { pilih(v); w.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); buat(); } }, t))); return w; };
+  async function buat() {
+    const n = ++giliran; g.hidden = true; isi(aksi, h('button', { class: 'tombol penuh', type: 'button', disabled: true }, 'Membuat gambar...'));
+    try {
+      const link = linkKatalog(akun.katalog, m.id), berkas = await gambarPromosi({ foto: await foto, model: m, profil, link, ukuran, warna });
+      if (n !== giliran || !d.isConnected) return;
+      URL.revokeObjectURL(alamat); pratinjau.src = alamat = URL.createObjectURL(berkas); pratinjau.className = `pratinjau-promosi ${ukuran}`;
+      isi(aksi, ...tombolBerkas(() => berkas, 'gambar', `${m.nama} · ${ongkos(m.ongkosMulai)}\n${link}`), h('button', { class: 'teks-tombol', type: 'button', onclick: () => salin(link) }, 'Salin link model ini'));
+    } catch (e) { if (n !== giliran) return; isi(aksi); g.textContent = e.message; g.hidden = false; }
+  }
+  const d = dialog('Gambar promosi', saklar('Ukuran', [['status', 'Status WA'], ['feed', 'Instagram']], ukuran, v => { ukuran = v; }), saklar('Warna', [['terang', 'Terang'], ['gelap', 'Gelap']], warna, v => { warna = v; }), pratinjau, g, aksi);
+  d.addEventListener('close', () => URL.revokeObjectURL(alamat)); buat();
+}
 /* Foto disiapkan sebelum tombol ditekan karena menu berbagi harus dibuka langsung dari ketukan. */
 function bagikanModel(m) {
   const link = linkKatalog(akun.katalog, m.id), teks = `${m.nama} · ${ongkos(m.ongkosMulai)}\n${link}`, t = h('button', { class: 'tombol tipis penuh', type: 'button', disabled: true }, 'Menyiapkan foto...');
-  dialog('Bagikan ' + m.nama, h('button', { class: 'tombol penuh', type: 'button', onclick: () => bagikan({ title: m.nama, text: `${m.nama} · ${ongkos(m.ongkosMulai)}`, url: link }) }, tanda('bagikan'), 'Bagikan link'), t, h('small', {}, 'Foto cocok untuk status WA dan Instagram.'));
+  const d = dialog('Bagikan ' + m.nama, h('button', { class: 'tombol penuh', type: 'button', onclick: () => bagikan({ title: m.nama, text: `${m.nama} · ${ongkos(m.ongkosMulai)}`, url: link }) }, tanda('bagikan'), 'Bagikan link'), h('button', { class: 'tombol tipis penuh', type: 'button', onclick: () => { d.close(); promosikan(m); } }, tanda('gambar'), 'Buat gambar promosi'), t, h('small', {}, 'Foto cocok untuk status WA dan Instagram.'));
   (async () => {
-    const isiFoto = fotoLokal.get(m.foto[0].id)?.besar ?? (await minta('foto.ambil', { id: m.foto[0].id, besar: true })).berkas;
+    const isiFoto = await fotoBesar(m);
     const berkas = new File([isiFoto], 'model.jpg', { type: 'image/jpeg' }), bisa = navigator.canShare?.({ files: [berkas] });
     t.textContent = bisa ? 'Bagikan foto' : 'Simpan foto'; t.disabled = false;
     t.onclick = async () => {
@@ -300,7 +322,7 @@ function layarRekap() {
     const r = rekapUang(uang, dari, sampai), kini = hariIni().slice(0, 7), data = r.bulan.filter(x => x.b <= kini), ada = data.filter(x => x.ada);
     isi(hasil, h('section', { class: 'ringkas' }, h('small', {}, 'Uang bersih'), h('strong', {}, uangTeks(r.bersih)), h('div', {}, h('span', {}, h('small', {}, 'Masuk'), rupiah(r.masuk)), h('span', {}, h('small', {}, 'Keluar'), rupiah(r.keluar)))),
       !ada.length ? h('p', { class: 'jarak' }, 'Tidak ada catatan di waktu ini.') : [data.length > 1 && data.length <= 12 && h('section', { class: 'grafik' }, h('h3', {}, 'Uang bersih per bulan'), batang(data.map(x => ({ b: x.b, n: x.bersih })), null, bukaBulan)),
-        h('section', { class: 'hari' }, h('h3', {}, 'Rincian per bulan'), ada.reverse().map(x => h('button', { class: 'baris-uang', type: 'button', onclick: () => bukaBulan(x.b) }, h('span', {}, namaBulan(x.b), h('small', {}, `Masuk ${rupiah(x.masuk)} · Keluar ${rupiah(x.keluar)}`)), h('b', { class: x.bersih < 0 ? 'keluar' : 'masuk' }, uangTeks(x.bersih)))))]);
+        h('section', { class: 'hari' }, h('h3', {}, 'Rincian per bulan'), ada.reverse().map(x => h('button', { class: 'baris-uang', type: 'button', onclick: () => bukaBulan(x.b) }, h('span', {}, namaBulan(x.b), h('small', {}, `Masuk ${rupiah(x.masuk)} · Keluar ${rupiah(x.keluar)}`)), h('b', { class: x.bersih < 0 ? 'keluar' : 'masuk' }, uangTeks(x.bersih))))), h('p', { class: 'jarak' }, h('button', { class: 'tombol tipis penuh', type: 'button', onclick: () => unduhRekap(r, dari, sampai) }, tanda('dokumen'), 'Buat PDF rekap'))]);
   };
   const susun = () => {
     const cara = (v, t) => h('button', { type: 'button', 'aria-pressed': String(rekap.cara === v), onclick: () => { rekap.cara = v; susun(); } }, t), tahunIni = Number(hariIni().slice(0, 4)), geser = n => () => { rekap.tahun += n; susun(); };
@@ -311,6 +333,12 @@ function layarRekap() {
     hitung();
   };
   susun(); return w;
+}
+function unduhRekap(rekapan, dari, sampai) {
+  const setahun = rekap.cara === 'tahun', hari = t => tanggalPendek(t + 'T12:00:00'), catatan = uang.filter(u => !u.dihapus && u.tanggal >= dari && u.tanggal <= sampai).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.dibuat.localeCompare(b.dibuat));
+  const isiPdf = pdfRekap({ nama: profil?.nama ?? NAMA_ASLI, waktu: setahun ? `Tahun ${rekap.tahun}` : `${hari(dari)} sampai ${hari(sampai)}`, dibuat: hari(hariIni()), rekap: rekapan, catatan, namaBulan, tanggal: hari });
+  const berkas = new File([isiPdf], `rekap-uang-${setahun ? rekap.tahun : `${dari}-sampai-${sampai}`}.pdf`, { type: 'application/pdf' });
+  dialog('PDF rekap sudah jadi', h('p', {}, `${setahun ? `Tahun ${rekap.tahun}` : `${hari(dari)} sampai ${hari(sampai)}`}, ${catatan.length} catatan.`), ...tombolBerkas(() => berkas, 'PDF').filter(Boolean), h('small', {}, 'Isinya catatan uang Anda. Kirim hanya kepada orang yang perlu melihatnya.'));
 }
 function formUang(u) {
   const baru = !u.id, id = u.id ?? 'u-' + crypto.randomUUID(), g = kotakGalat();
@@ -361,6 +389,24 @@ function layarProfil() {
     if (pertama) location.hash = '#/model'; else gambar();
   }); } }, nama.w, tampil.w, daerah.w, wa.w, h('fieldset', { class: 'pilihan' }, h('legend', {}, 'Status'), radio('buka', 'Menerima jahitan'), radio('penuh', 'Antrean penuh')), lama.w, ket.w, g, t);
   return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, pertama ? 'Kenalkan usaha Anda' : 'Profil usaha')), form);
+}
+/* ---------- Kata pelanggan ---------- */
+function layarUcapan() {
+  const d = [...akun.testimoni ?? []].reverse();
+  return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, 'Kata pelanggan'), h('button', { class: 'tombol tipis', type: 'button', onclick: () => formUcapan() }, tanda('tambah'), 'Tambah')),
+    h('p', { class: 'jarak' }, 'Salin ucapan pelanggan dari WhatsApp, lalu tampilkan di katalog. Tulis apa adanya dan minta izinnya dulu.'),
+    d.map(t => h('button', { class: 'baris-ucapan', type: 'button', onclick: () => formUcapan(t) }, h('span', {}, t.isi), h('small', {}, t.nama, model.find(m => m.id === t.model) ? ` · ${model.find(m => m.id === t.model).nama}` : ''))),
+    h('p', { class: 'jarak' }, h('a', { href: '#/model' }, 'Kembali ke Model')));
+}
+function formUcapan(t) {
+  const id = t?.id ?? 't-' + crypto.randomUUID(), g = kotakGalat(), pilihan = model.filter(m => m.status !== 'sampah' || m.id === t?.model);
+  const kata = isian('Ucapan pelanggan', { tag: 'textarea', rows: 4, maxlength: '300', nilai: t?.isi, placeholder: 'Salin dari chat WhatsApp' }), nama = isian('Nama yang ditampilkan', { maxlength: '40', nilai: t?.nama, placeholder: 'Misalnya: Bu Ani' }, 'Nama panggilan sudah cukup.');
+  const untuk = isian('Untuk model (boleh dikosongkan)', { tag: 'select' }); untuk.e.append(h('option', { value: '' }, 'Tidak dikaitkan'), ...pilihan.map(m => h('option', { value: m.id }, m.nama))); untuk.e.value = pilihan.some(m => m.id === t?.model) ? t.model : '';
+  const izin = h('input', { type: 'checkbox', checked: !!t }), s = h('button', { class: 'tombol penuh' }, 'Simpan dan tampilkan');
+  const selesai = (r, teks) => { akun.testimoni = r.testimoni; catat(); d.close(); gambar(); kabar(teks); };
+  const d = dialog(t ? 'Ubah ucapan' : 'Ucapan baru', h('form', { class: 'isian', novalidate: true, onsubmit: e => { e.preventDefault(); if (!izin.checked) { g.textContent = 'Minta izin pelanggan dulu, lalu centang kotaknya.'; g.hidden = false; return; } kerjakan(s, 'Menyimpan...', g, async () => selesai(await minta('testimoni.simpan', { testimoni: { id, isi: kata.e.value, nama: nama.e.value, model: untuk.e.value || null, izin: izin.checked }, dasar: t?.diubah }), 'Ucapan tampil di katalog.')); } },
+    kata.w, nama.w, untuk.w, h('div', { class: 'pilihan' }, h('label', {}, izin, 'Pelanggan sudah mengizinkan ucapannya ditampilkan')), g, s,
+    t && h('button', { class: 'teks-tombol', type: 'button', onclick: e => { if (confirm('Hapus ucapan ini dari katalog?')) kerjakan(e.currentTarget, 'Menghapus...', g, async () => selesai(await minta('testimoni.hapus', { id }), 'Ucapan dihapus.')); } }, 'Hapus ucapan')));
 }
 /* ---------- Lainnya ---------- */
 function layarLain() {

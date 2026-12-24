@@ -165,3 +165,22 @@ test('tunda: bentrok dengan HP lain ditandai, yang lain tetap terkirim, lalu bis
   const [t, ...lain] = bacaTunda('ani'); assert.deepEqual([lain.length, t.masalah.kode, t.masalah.kini.jumlah, t.dasar], [0, 'BENTROK', 200, u.diubah]); assert.deepEqual(a.keadaan().uang.map(x => x.jumlah), [200, 7]); assert.deepEqual(tumpuk(a.keadaan().uang, [t]).map(x => x.jumlah), [350, 7]);
   pakaiPunyaHp('ani', 'uang-0001'); await kirimTunda(a, 'ani'); assert.deepEqual([bacaTunda('ani').length, a.keadaan().uang[0].jumlah], [0, 350]);
 });
+
+const T = (id, lain = {}) => ({ testimoni: { id: 'ucapan-' + id, nama: 'Bu Ani', isi: 'Rapi sekali', model: 'model-0001', izin: true, ...lain } });
+test('ucapan: hanya dengan izin, tampil di katalog, dan tidak menyebut model yang disembunyikan', async () => {
+  const g = await ruang('ani'); await tambah(g, 'model-0001'); for (const x of [{ izin: false }, { izin: 'ya' }, { isi: ' ' }, { nama: '' }]) await assert.rejects(g.jalankan('testimoni.simpan', T('0001', x))); assert.equal((await katalog(g)).testimoni.length, 0);
+  await g.jalankan('testimoni.simpan', T('0001')); await g.jalankan('testimoni.simpan', T('0001')); let k = await katalog(g); assert.deepEqual(k.testimoni, [{ nama: 'Bu Ani', isi: 'Rapi sekali', model: null }]);
+  await g.jalankan('model.terbit', { id: 'model-0001' }); assert.equal((await katalog(g)).testimoni[0].model, 'model-0001'); await g.jalankan('testimoni.hapus', { id: 'ucapan-0001' }); assert.equal((await katalog(g)).testimoni.length, 0);
+});
+test('ucapan: data lama tetap terbuka, bentrok diberi tahu, jumlah dibatasi', async () => {
+  const g = await ruang('ani'), b = drive.milik('ani').find(f => f.appProperties.jenis === 'data'), d = JSON.parse(b.isi); delete d.testimoni; b.isi = Buffer.from(JSON.stringify(d)); const h = await ruang('ani', null); assert.deepEqual(h.keadaan().testimoni, []);
+  const { testimoni: [t] } = await h.jalankan('testimoni.simpan', T('0001')); await new Promise(r => setTimeout(r, 5)); await h.jalankan('testimoni.simpan', { ...T('0001', { isi: 'Bagus' }), dasar: t.diubah }); await assert.rejects(g.jalankan('testimoni.simpan', { ...T('0001', { isi: 'Lain' }), dasar: t.diubah }), kode('BENTROK'));
+  const x = { ...A.dataKosong(), testimoni: Array.from({ length: 30 }, (_, i) => ({ id: 'x' + i })) }; assert.throws(() => A.simpanTestimoni(x, T('0002').testimoni), kode('ISIAN'));
+});
+const { pdfRekap, bersihkan } = await import('../src/lib/pdf.js'), { pecah, waRapi } = await import('../src/lib/promosi.js');
+test('PDF: letak benda benar, teks aman, banyak halaman', () => {
+  const u = Array.from({ length: 120 }, (_, i) => ({ tanggal: '2026-01-10', jenis: i % 2 ? 'masuk' : 'keluar', jumlah: 1000 + i, ket: i ? 'Kain (katun) \\ 🎉 sangat panjang '.repeat(4) : ')Tj ET', dibuat: '' })), s = Buffer.from(pdfRekap({ nama: 'Jahit “Bu Siti”', waktu: '2026', dibuat: 'x', rekap: A.rekapUang(u, '2026-01-01', '2026-02-28'), catatan: u, namaBulan: b => b, tanggal: t => t })).toString('latin1');
+  const [, awal] = s.match(/startxref\n(\d+)/); assert.ok(s.slice(awal).startsWith('xref')); [...s.slice(awal).matchAll(/(\d{10}) 00000 n/g)].forEach(([, p], i) => assert.ok(s.slice(Number(p)).startsWith(`${i + 1} 0 obj`)));
+  for (const [, n, isi] of s.matchAll(/\/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/g)) assert.equal(isi.length, Number(n)); assert.ok(Number(s.match(/\/Count (\d+)/)[1]) >= 4); assert.ok(s.includes('(\\)Tj ET)')); assert.equal(bersihkan('“Bu” 🎉 – é'), '"Bu" - é');
+});
+test('promosi: nama panjang dipotong, nomor WA mudah dibaca', () => { const ukur = t => t.length; assert.deepEqual(pecah('Gamis motif silang untuk pesta', ukur, 12, 2), ['Gamis motif', 'silang untu…']); assert.deepEqual(pecah('Rok', ukur, 12, 2), ['Rok']); assert.deepEqual(pecah('Superpanjangsekalinama', ukur, 10, 2), ['Superpanj…']); assert.equal(waRapi('6281234567890'), '0812-3456-7890'); });

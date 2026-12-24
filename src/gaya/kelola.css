@@ -63,3 +63,5 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .tunda{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--kain)}.tunda .tombol{padding-inline:14px}.tunda .pesan-galat{grid-column:1/-1;border:0;padding:0}
 @media(max-width:420px){.tunda{grid-template-columns:1fr}}
 .tanpa-internet .kirim{display:none}
+.ke-ucapan{margin-top:14px}.baris-ucapan{display:grid;gap:4px;width:100%;padding:14px 0;border:0;border-top:1px solid var(--garis);background:none;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+.pratinjau-promosi{margin-inline:auto;border-radius:10px;border:1px solid var(--garis);aspect-ratio:9/16;height:min(46dvh,480px);width:auto;background:var(--kain)}.pratinjau-promosi.feed{aspect-ratio:4/5}.pratinjau-promosi:not([src]){visibility:hidden}.aksi-promosi{display:grid;gap:10px}

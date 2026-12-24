@@ -1,11 +1,11 @@
 // Penyimpanan milik penjahit di Google Drive. Setiap akun Google memiliki folder sendiri, jadi data antarpenjahit tidak pernah bertemu.
 import * as G from './google.js';
-import { Galat, dataKosong, rapikanProfil, simpanModel, ubahStatus, fotoTerbit, susunKatalog, susunCsv, susunCsvUang, catatUang, aturPesanan, kedaluwarsa } from './aturan.js';
+import { Galat, dataKosong, rapikanProfil, simpanModel, ubahStatus, fotoTerbit, susunKatalog, susunCsv, susunCsvUang, catatUang, aturPesanan, kedaluwarsa, simpanTestimoni, hapusTestimoni } from './aturan.js';
 const JSONNYA = 'application/json', LEMBAR = 'application/vnd.google-apps.spreadsheet';
 const cap = jenis => ({ app: 'jaitke', jenis });
 export function buatGudang() {
   let akun, tempat, data, antre = Promise.resolve(), menyiapkan;
-  const baca = async () => { data = await (await G.unduh(tempat.data)).json(); if (data?.app !== 'jaitke') throw new Galat('RUSAK', 'Berkas data Jaitke di Drive Anda rusak. Pulihkan versi sebelumnya dari riwayat versi di Google Drive.'); data.uang ??= []; return data; };
+  const baca = async () => { data = await (await G.unduh(tempat.data)).json(); if (data?.app !== 'jaitke') throw new Galat('RUSAK', 'Berkas data Jaitke di Drive Anda rusak. Pulihkan versi sebelumnya dari riwayat versi di Google Drive.'); data.uang ??= []; data.testimoni ??= []; return data; };
   const tulis = () => G.isiBerkas(tempat.data, JSON.stringify(data), JSONNYA);
   /* Memakai folder yang sudah ada bila akun ini pernah masuk, atau membuat yang baru. */
   async function siapkan(mulaiBaru) {
@@ -87,6 +87,8 @@ export function buatGudang() {
   }
   const AKSI = {
     'profil.simpan': d => ubah(x => { x.profil = rapikanProfil(d.profil); }).then(() => ({ profil: data.profil })),
+    'testimoni.simpan': d => ubah(x => simpanTestimoni(x, d.testimoni, d.dasar)).then(() => ({ testimoni: data.testimoni })),
+    'testimoni.hapus': d => ubah(x => hapusTestimoni(x, d.id)).then(() => ({ testimoni: data.testimoni })),
     'uang.susulkan': d => susulkanUang(d.daftar),
     'uang.simpan': async d => { const [{ uang, galat }] = await susulkanUang([d]); if (galat) throw galat; return { uang }; },
     'foto.unggah': unggah,
@@ -100,7 +102,7 @@ export function buatGudang() {
   };
   return {
     async buka(mulaiBaru) { await (menyiapkan ??= siapkan(mulaiBaru).finally(() => { menyiapkan = undefined; })); return this.keadaan(); },
-    keadaan: () => ({ akun: { id: akun.permissionId, email: akun.emailAddress }, katalog: tempat.katalog, akar: tempat.akar, profil: data.profil, model: data.model.map(lengkap), uang: data.uang }),
+    keadaan: () => ({ akun: { id: akun.permissionId, email: akun.emailAddress }, katalog: tempat.katalog, akar: tempat.akar, profil: data.profil, model: data.model.map(lengkap), uang: data.uang, testimoni: data.testimoni }),
     siap: () => !!(tempat && data),
     async segarkan() { await (antre = antre.catch(() => {}).then(baca).then(bersihkanSampah)); return this.keadaan(); },
     jalankan: (aksi, d = {}) => AKSI[aksi](d)

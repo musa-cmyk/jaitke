@@ -20,3 +20,5 @@
 @media(min-width:800px){.kisi{grid-template-columns:repeat(4,1fr);gap:36px 20px}.kepala{padding-block:64px 36px}}
 .urut{display:flex;flex-wrap:wrap;gap:0 18px;font-size:.9rem}.urut button{min-height:44px;padding:0;border:0;background:none;color:var(--nila-muda)}.urut [aria-pressed=true]{color:var(--nila);font-weight:600;text-decoration:underline;text-decoration-color:var(--soga);text-decoration-thickness:2px;text-underline-offset:6px}
 .model .dipesan{align-items:flex-start}.model .bintang{margin-top:3px}
+.kata{padding:8px 0 44px}.kata>div{display:grid;gap:22px 32px;margin:18px 0 20px}.kata .ucapan{padding-top:16px;border-top:3px solid var(--soga)}.dialog .ucapan{padding:12px 14px;border-radius:10px;background:var(--kain)}
+@media(min-width:700px){.kata>div{grid-template-columns:repeat(2,1fr)}}

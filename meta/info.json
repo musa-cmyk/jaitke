@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-promosi-ucapan-pdf",
+      "type": "info",
+      "title": "Baru: gambar promosi, kata pelanggan, dan PDF rekap",
+      "body": "Buat gambar siap kirim untuk status WhatsApp atau Instagram lewat Atur lalu Bagikan. Tampilkan ucapan pelanggan di katalog dari menu Model. Rekap uang kini bisa dijadikan PDF.",
+      "date": "2026-12-24",
+      "minVersion": "0.7.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-24-tanpa-internet-panduan",
       "type": "info",
       "title": "Baru: catat uang tanpa internet dan panduan bergambar",

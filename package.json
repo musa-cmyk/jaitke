@@ -1,6 +1,6 @@
 {
   "name": "jaitke",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-or-later",
@@ -14,5 +14,8 @@
     "@fontsource/bricolage-grotesque": "^5.3.2",
     "@fontsource/instrument-sans": "^5.3.1",
     "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
   }
 }

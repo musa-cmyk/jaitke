@@ -32,3 +32,4 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 .tulisan-logo{display:inline-block;height:1.45em;width:auto;vertical-align:-.36em}.didukung{white-space:nowrap}
 .dipesan{display:flex;gap:5px;align-items:center;margin-top:4px;font-size:.85rem;font-weight:600;color:var(--soga-tua)}.bintang{width:15px;height:15px;flex:none;fill:var(--soga)}
 .tanda{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.berikon{display:inline-flex;align-items:center;gap:7px}
+.ucapan{margin:0}.ucapan blockquote{margin:0;white-space:pre-line;overflow-wrap:anywhere}.ucapan figcaption{margin-top:8px;font-weight:600}.ucapan small{display:block;font-weight:400}

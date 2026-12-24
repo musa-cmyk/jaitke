@@ -77,6 +77,7 @@ export const pindahkan = (id, dari, ke) => json(`${API}/files/${id}?${new URLSea
 export const buangBerkas = id => json(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: kepala, body: JSON.stringify({ trashed: true }) });
 export const unduh = id => panggil(`${API}/files/${id}?alt=media`, {}, 40000);
 export const alamatUmum = id => `${API}/files/${id}?${new URLSearchParams({ alt: 'media', key: KUNCI_API })}`;
+export const unduhFotoUmum = id => kirim(alamatUmum(id), {}, 40000).then(r => r.blob());
 export async function unduhUmum(id) {
   const ambil = () => kirim(alamatUmum(id), { cache: 'no-cache' }, 20000).then(r => r.json(), g => { throw g; });
   try { return await ambil(); } catch (g) {

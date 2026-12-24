@@ -12,6 +12,7 @@ const DIPESAN = { 'contoh-1': 9, 'contoh-2': 4, 'contoh-3': 12, 'contoh-5': 2 };
 const m = (id, nama, kategori, ongkosMulai, catatan, ...g) => ({ id, nama, kategori, ongkosMulai, catatan, dipesan: DIPESAN[id] ?? 0, foto: g.map(x => ({ b: x, k: x })) });
 export const CONTOH = {
   profil: { nama: 'Jahit Bu Siti', namaTampilan: 'Jahit Bu Siti', daerah: 'Desa Contoh', wa: '', status: 'buka', lamaHari: 7, tentang: 'Menerima jahitan gamis, kebaya, seragam, dan permak. Kain bisa bawa sendiri atau dibelikan.' },
+  testimoni: [{ nama: 'Pelanggan contoh A', isi: 'Jahitannya rapi dan pas di badan. Selesai sebelum hari acara.', model: 'contoh-1' }, { nama: 'Pelanggan contoh B', isi: 'Seragam satu kantor ukurannya cocok semua.', model: 'contoh-3' }],
   model: [
     m('contoh-1', 'Gamis motif silang', 'Gamis', 150000, 'Resleting depan, ramah ibu menyusui. Kain sekitar 2,5 meter.', gambar('#E9DCC3', '#22305C', '#EE9A5D', GAMIS), gambar('#F1E8D6', '#7A3B1E', '#F1D9A7', GAMIS)),
     m('contoh-2', 'Kebaya kutubaru', 'Kebaya', 200000, 'Bisa dengan furing. Pengerjaan sekitar 10 hari.', gambar('#D9DDD0', '#A8442A', '#F6DDB2', KEBAYA)),

@@ -16,6 +16,7 @@ const foto = (f, besar, alt) => pasangFoto(h('img', { alt, loading: 'lazy' }), b
 const tombolWa = (teks, m) => contoh ? h('button', { class: 'tombol', type: 'button', onclick: () => dialog('Ini hanya contoh', h('p', {}, 'Di katalog sungguhan, tombol ini membuka WhatsApp penjahit dengan pesan yang sudah menyebut nama modelnya.')) }, tanda('pesan'), teks) : h('a', { class: 'tombol', href: linkWa(data.profil.wa, m?.nama, m && link(m.id)), target: '_blank', rel: 'noopener' }, tanda('pesan'), teks);
 const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR, class: 'didukung' }, 'Dibuat dengan ', tulisanLogo()), ` · by ${PEMBUAT}`));
 const kosong = (judul, teks, ...lain) => h('div', { class: 'lebar kosong' }, h('h2', {}, judul), h('p', {}, teks), ...lain);
+const ucapan = t => h('figure', { class: 'ucapan' }, h('blockquote', {}, t.isi), h('figcaption', {}, t.nama, data.model.some(m => m.id === t.model) && h('small', {}, data.model.find(m => m.id === t.model).nama)));
 function gambar() {
   const p = data.profil;
   if (!p) return isi(app, h('main', {}, kosong('Katalog sedang disiapkan', 'Penjahit belum mengisi profil usahanya. Coba lagi nanti.')), kaki());
@@ -34,7 +35,8 @@ function gambar() {
       p.tentang && h('p', { class: 'tentang' }, p.tentang),
       p.status === 'penuh' && h('p', { class: 'tentang' }, 'Antrean sedang penuh. Anda tetap bisa bertanya untuk jadwal berikutnya.'),
       tombolWa('Tanya lewat WhatsApp')),
-    h('main', { class: 'lebar' }, h('hr', { class: 'jelujur' }), kat.length > 1 && saring, adaPesanan && data.model.length > 1 && urut, data.model.length ? kisi : kosong('Belum ada model', 'Model jahitan akan tampil di sini. Anda tetap bisa bertanya lewat WhatsApp.')), kaki());
+    h('main', { class: 'lebar' }, h('hr', { class: 'jelujur' }), kat.length > 1 && saring, adaPesanan && data.model.length > 1 && urut, data.model.length ? kisi : kosong('Belum ada model', 'Model jahitan akan tampil di sini. Anda tetap bisa bertanya lewat WhatsApp.'),
+      data.testimoni?.length > 0 && h('section', { class: 'kata' }, h('h2', {}, 'Kata pelanggan'), h('div', {}, data.testimoni.map(ucapan)), h('small', {}, 'Ucapan ditulis ulang oleh penjahit atas izin pelanggan.'))), kaki());
   bukaDariAlamat();
 }
 function bukaDariAlamat() {
@@ -44,6 +46,7 @@ function bukaDariAlamat() {
   if (!m) return;
   const d = dialog(m.nama, h('div', { class: 'detail-foto', tabindex: m.foto.length > 1 ? 0 : undefined, 'aria-label': 'Foto model' }, m.foto.map((f, i) => foto(f, true, `${m.nama}, foto ${i + 1}`))),
     h('p', {}, h('strong', {}, ongkos(m.ongkosMulai)), ` · ${m.kategori}`), m.dipesan > 0 && h('p', { class: 'dipesan' }, bintang(), `Sudah dipesan ${m.dipesan} kali`), m.catatan && h('p', { class: 'catatan' }, m.catatan),
+    data.testimoni?.filter(t => t.model === m.id).slice(0, 3).map(t => h('figure', { class: 'ucapan' }, h('blockquote', {}, t.isi), h('figcaption', {}, t.nama))),
     h('div', { class: 'deret' }, tombolWa('Tanya model ini', m), h('button', { class: 'teks-tombol berikon', type: 'button', onclick: () => bagikan(m) }, tanda('bagikan'), 'Bagikan')));
   terbuka = { id, d };
   d.addEventListener('close', () => { if (terbuka?.d === d) { terbuka = null; history.replaceState(null, '', location.pathname + location.search); } });

@@ -11,7 +11,7 @@ Penjahit memajang model, membagikan satu link, lalu pelanggan bertanya lewat Wha
 
 ## Status
 
-Versi 0.6.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
+Versi 0.7.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
 
 ## Cara kerja
 
@@ -24,7 +24,9 @@ Penjahit cukup menekan "Masuk dengan Google". Jaitke membuat folder di Google Dr
 - **Data lokasi di foto dihapus** sebelum diunggah.
 - **Sampah 30 hari.** Model yang dihapus bisa dipulihkan selama 30 hari dan sisa harinya terlihat. Setelah itu datanya dihapus saat aplikasi tersambung ke Google, dan fotonya dipindah ke Sampah Google Drive.
 - **Jumlah pesanan diisi penjahit.** Pesanan berlangsung di WhatsApp, jadi angka "Dipesan" di katalog bukan penilaian dari pelanggan.
-- **Rekap uang** untuk satu tahun atau rentang tanggal pilihan.
+- **Rekap uang** untuk satu tahun atau rentang tanggal pilihan, bisa dijadikan PDF.
+- **Gambar promosi** ukuran status WhatsApp dan Instagram, lengkap dengan ongkos dan QR model. Dibuat di HP penjahit.
+- **Kata pelanggan** ditulis ulang oleh penjahit atas izin pelanggan. Katalog mencantumkan keterangan itu.
 - **Tanpa internet.** Ruang penjahit tetap terbuka setelah pernah dibuka sekali. Catatan uang disimpan di HP, lalu dikirim setelah tersambung ke Google. Menyimpan model dan foto tetap membutuhkan internet.
 - **Salinan Sheet.** Daftar model dan catatan uang disalin ke dua Google Sheet supaya mudah dibaca. Mengubah Sheet itu tidak mengubah isi aplikasi.
 - **Nama sendiri.** Judul memakai nama pilihan penjahit. Nama Jaitke tetap tercantum di Tentang dan bagian bawah katalog.
@@ -63,4 +65,4 @@ Jaitke gratis dan tanpa iklan. Dukungan bisa lewat [Saweria](https://saweria.co/
 
 GPL-3.0-or-later dengan ketentuan atribusi pasal 7(b) di [NOTICE](NOTICE). Dibuat oleh musa-cmyk · Ruang Digital.
 
-Huruf Bricolage Grotesque dan Instrument Sans memakai SIL Open Font License 1.1.
+QR dibuat dengan [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Huruf Bricolage Grotesque dan Instrument Sans memakai SIL Open Font License 1.1.
