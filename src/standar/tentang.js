@@ -1,5 +1,6 @@
 import { NAMA_ASLI, VERSI_APP, ATRIBUSI, REPO } from '../konfigurasi.js';
 import { h, dialog, simpanan } from '../lib/dom.js';
+import { tanda } from '../lib/tanda.js';
 import { ambilInfo, linkDukungan } from './lonceng.js';
 const luar = (href, teks) => h('a', { href, target: '_blank', rel: 'noopener' }, teks);
 export function tentang() {
@@ -10,7 +11,7 @@ export function tentang() {
 }
 export function dukungan() {
   const pesan = h('p', {}, 'Aplikasi ini gratis, tanpa iklan, dan open source. Kalau terbantu, traktir kopi pengembangnya.'), link = luar(linkDukungan(null), 'Dukung lewat Saweria');
-  link.className = 'tombol tipis';
+  link.className = 'tombol tipis'; link.prepend(tanda('kopi'));
   ambilInfo().then(i => { if (i?.donation?.message) pesan.textContent = i.donation.message; link.href = linkDukungan(i); });
   return h('section', { class: 'kartu dukungan' }, h('div', {}, h('h2', {}, 'Dukung pengembang'), pesan, link), h('img', { src: import.meta.env.BASE_URL + 'qr-dukung.svg', alt: 'QR menuju halaman Saweria pengembang', class: 'qr' }));
 }
@@ -21,5 +22,5 @@ export async function ajakDukung(kali) {
   simpanan.simpan('ajakan', Date.now());
   const info = await ambilInfo(), selesai = () => { simpanan.simpan('ajakan', 'selesai'); d.close(); };
   const d = dialog('Terbantu dengan Jaitke?', h('p', {}, info?.donation?.message ?? 'Aplikasi ini gratis, tanpa iklan, dan open source. Kalau terbantu, traktir kopi pengembangnya.'),
-    h('a', { class: 'tombol penuh', href: linkDukungan(info), target: '_blank', rel: 'noopener', onclick: selesai }, 'Dukung lewat Saweria'), h('div', { class: 'deret' }, h('button', { class: 'teks-tombol', type: 'button', onclick: () => d.close() }, 'Nanti saja'), h('button', { class: 'teks-tombol', type: 'button', onclick: selesai }, 'Jangan tampilkan lagi')));
+    h('a', { class: 'tombol penuh', href: linkDukungan(info), target: '_blank', rel: 'noopener', onclick: selesai }, tanda('kopi'), 'Dukung lewat Saweria'), h('div', { class: 'deret' }, h('button', { class: 'teks-tombol', type: 'button', onclick: () => d.close() }, 'Nanti saja'), h('button', { class: 'teks-tombol', type: 'button', onclick: selesai }, 'Jangan tampilkan lagi')));
 }

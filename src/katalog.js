@@ -5,6 +5,7 @@ import { unduhUmum, siapDipakai } from './lib/google.js';
 import { periksaKatalog, palingDipesan } from './lib/aturan.js';
 import { idKatalog, linkWa, linkKatalog, namaTampil, ongkos } from './lib/toko.js';
 import { pasangFoto } from './lib/foto.js';
+import { tanda } from './lib/tanda.js';
 import { NAMA_ASLI, PEMBUAT } from './konfigurasi.js';
 import { CONTOH } from './contoh.js';
 const app = document.getElementById('app'), t = new URLSearchParams(location.search).get('t'), contoh = t === 'contoh', kode = contoh ? 'contoh' : idKatalog(t);
@@ -12,7 +13,7 @@ const DASAR = import.meta.env.BASE_URL;
 let data, pilih = 'Semua', laris = false, terbuka;
 const link = id => contoh ? `${location.origin}${location.pathname}?t=contoh${id ? '#m=' + id : ''}` : linkKatalog(kode, id);
 const foto = (f, besar, alt) => pasangFoto(h('img', { alt, loading: 'lazy' }), besar ? f.b : f.k, besar ? 1280 : 480);
-const tombolWa = (teks, m) => contoh ? h('button', { class: 'tombol', type: 'button', onclick: () => dialog('Ini hanya contoh', h('p', {}, 'Di katalog sungguhan, tombol ini membuka WhatsApp penjahit dengan pesan yang sudah menyebut nama modelnya.')) }, teks) : h('a', { class: 'tombol', href: linkWa(data.profil.wa, m?.nama, m && link(m.id)), target: '_blank', rel: 'noopener' }, teks);
+const tombolWa = (teks, m) => contoh ? h('button', { class: 'tombol', type: 'button', onclick: () => dialog('Ini hanya contoh', h('p', {}, 'Di katalog sungguhan, tombol ini membuka WhatsApp penjahit dengan pesan yang sudah menyebut nama modelnya.')) }, tanda('pesan'), teks) : h('a', { class: 'tombol', href: linkWa(data.profil.wa, m?.nama, m && link(m.id)), target: '_blank', rel: 'noopener' }, tanda('pesan'), teks);
 const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR, class: 'didukung' }, 'Dibuat dengan ', tulisanLogo()), ` · by ${PEMBUAT}`));
 const kosong = (judul, teks, ...lain) => h('div', { class: 'lebar kosong' }, h('h2', {}, judul), h('p', {}, teks), ...lain);
 function gambar() {
@@ -29,7 +30,7 @@ function gambar() {
   susun();
   isi(app, contoh && h('div', { class: 'contoh' }, h('p', { class: 'lebar' }, 'Contoh katalog dengan data fiktif. ', h('a', { href: DASAR }, `Kenali ${NAMA_ASLI}`))),
     h('header', { class: 'lebar kepala' }, h('h1', {}, namaTampil(p)),
-      h('div', { class: 'keterangan' }, p.nama !== namaTampil(p) && h('span', {}, p.nama), p.daerah && h('span', {}, p.daerah), h('span', { class: `status ${p.status}` }, p.status === 'penuh' ? 'Antrean penuh' : 'Menerima jahitan'), p.lamaHari && h('span', {}, `Selesai sekitar ${p.lamaHari} hari`)),
+      h('div', { class: 'keterangan' }, p.nama !== namaTampil(p) && h('span', {}, p.nama), p.daerah && h('span', { class: 'berikon' }, tanda('tempat'), p.daerah), h('span', { class: `status ${p.status}` }, p.status === 'penuh' ? 'Antrean penuh' : 'Menerima jahitan'), p.lamaHari && h('span', { class: 'berikon' }, tanda('jam'), `Selesai sekitar ${p.lamaHari} hari`)),
       p.tentang && h('p', { class: 'tentang' }, p.tentang),
       p.status === 'penuh' && h('p', { class: 'tentang' }, 'Antrean sedang penuh. Anda tetap bisa bertanya untuk jadwal berikutnya.'),
       tombolWa('Tanya lewat WhatsApp')),
@@ -43,7 +44,7 @@ function bukaDariAlamat() {
   if (!m) return;
   const d = dialog(m.nama, h('div', { class: 'detail-foto', tabindex: m.foto.length > 1 ? 0 : undefined, 'aria-label': 'Foto model' }, m.foto.map((f, i) => foto(f, true, `${m.nama}, foto ${i + 1}`))),
     h('p', {}, h('strong', {}, ongkos(m.ongkosMulai)), ` · ${m.kategori}`), m.dipesan > 0 && h('p', { class: 'dipesan' }, bintang(), `Sudah dipesan ${m.dipesan} kali`), m.catatan && h('p', { class: 'catatan' }, m.catatan),
-    h('div', { class: 'deret' }, tombolWa('Tanya model ini', m), h('button', { class: 'teks-tombol', type: 'button', onclick: () => bagikan(m) }, 'Bagikan')));
+    h('div', { class: 'deret' }, tombolWa('Tanya model ini', m), h('button', { class: 'teks-tombol berikon', type: 'button', onclick: () => bagikan(m) }, tanda('bagikan'), 'Bagikan')));
   terbuka = { id, d };
   d.addEventListener('close', () => { if (terbuka?.d === d) { terbuka = null; history.replaceState(null, '', location.pathname + location.search); } });
 }

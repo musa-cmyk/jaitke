@@ -10,7 +10,7 @@ Penjahit memajang model, membagikan satu link, lalu pelanggan bertanya lewat Wha
 
 ## Status
 
-Versi 0.5.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
+Versi 0.5.1, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
 
 ## Cara kerja
 
