@@ -1,13 +1,6 @@
 import { ALAMAT, NAMA_ASLI } from '../konfigurasi.js';
-const KODE = /^AKfycb[\w-]{20,120}$/;
-export function bacaKodeToko(teks) {
-  const t = String(teks ?? '').trim();
-  if (KODE.test(t)) return t;
-  const m = t.match(/^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/([\w-]+)\/exec\/?(?:[?#].*)?$/);
-  return m && KODE.test(m[1]) ? m[1] : null;
-}
-export const alamatSkrip = kode => `https://script.google.com/macros/s/${kode}/exec`;
-export const linkKatalog = (kode, idModel) => `${ALAMAT}katalog/?t=${kode}${idModel ? `#m=${idModel}` : ''}`;
+export const idKatalog = t => /^[\w-]{20,80}$/.test(t ?? '') ? t : null;
+export const linkKatalog = (id, idModel) => `${ALAMAT}katalog/?t=${id}${idModel ? `#m=${idModel}` : ''}`;
 export function rapikanWa(teks) {
   let a = String(teks ?? '').replace(/\D/g, '');
   if (a.startsWith('0')) a = '62' + a.slice(1);

@@ -4,22 +4,35 @@ Etalase dan catatan untuk penjahit. *Jaitke* berasal dari bahasa Jawa, artinya "
 
 - **Situs:** https://musa-cmyk.github.io/jaitke/
 - **Contoh katalog:** https://musa-cmyk.github.io/jaitke/katalog/?t=contoh
-- **Panduan memasang:** https://musa-cmyk.github.io/jaitke/panduan/
+- **Ruang penjahit:** https://musa-cmyk.github.io/jaitke/kelola/
 
 Penjahit memajang model, membagikan satu link, lalu pelanggan bertanya lewat WhatsApp. Pelanggan tidak perlu memasang aplikasi atau masuk akun.
 
 ## Status
 
-Versi 0.1.0, masih uji coba. Yang sudah ada: pemasangan, profil usaha, model dan foto, serta katalog. Pesanan, DP, dan keuangan menyusul.
+Versi 0.2.0, masih uji coba. Yang sudah ada: masuk dengan Google, profil usaha, model dan foto, serta katalog. Pesanan, DP, dan keuangan menyusul.
 
 ## Cara kerja
 
-Situs ini dipakai bersama, tetapi setiap penjahit menyimpan datanya sendiri di Google Sheet dan Drive miliknya lewat `apps-script/Kode.gs`. Pembuat Jaitke tidak menerima atau menyimpan data penjahit.
+Penjahit cukup menekan "Masuk dengan Google". Jaitke membuat folder di Google Drive miliknya dan menyimpan semua data di sana. Tidak ada server Jaitke.
 
-- Kata sandi diolah di HP; yang disimpan hanya sidiknya.
-- Foto draf ada di folder pribadi. Foto pindah ke folder yang bisa dilihat umum hanya selama modelnya terbit. Foto yang pernah terbit mungkin sudah disimpan orang lain.
-- Data lokasi di foto dihapus sebelum diunggah.
-- Penjahit bisa memakai nama aplikasinya sendiri. Nama Jaitke tetap tercantum di Tentang dan bagian bawah katalog.
+- **Setiap akun terpisah.** Satu akun Google memiliki satu folder, satu katalog, dan satu link. Penjahit lain tidak memiliki izin ke sana.
+- **Izin terbatas.** Jaitke memakai izin `drive.file`: hanya berkas yang dibuatnya sendiri.
+- **Yang publik hanya katalog.** Foto dipindah ke folder umum hanya selama modelnya terbit. Foto yang pernah terbit mungkin sudah disimpan orang lain.
+- **Data lokasi di foto dihapus** sebelum diunggah.
+- **Salinan Sheet.** Daftar model disalin ke Google Sheet supaya mudah dibaca. Mengubah Sheet itu tidak mengubah katalog.
+- **Nama sendiri.** Judul memakai nama pilihan penjahit. Nama Jaitke tetap tercantum di Tentang dan bagian bawah katalog.
+
+## Memasang di alamat sendiri
+
+Penjahit tidak perlu langkah ini. Ini hanya untuk pengembang yang menerbitkan salinannya sendiri.
+
+1. Buat proyek di [Google Cloud Console](https://console.cloud.google.com/). **Jangan tautkan akun penagihan.** Mode standar Drive API tidak membutuhkannya.
+2. Aktifkan **Google Drive API**.
+3. Di **Google Auth Platform**, isi nama aplikasi, pilih audiens **Eksternal**, tambahkan izin `.../auth/drive.file`, lalu terbitkan ke produksi.
+4. Buat **ID klien** jenis Aplikasi web dengan asal JavaScript alamat situs Anda, tanpa jalur di belakangnya.
+5. Buat **kunci API**, batasi ke alamat situs Anda dan hanya ke Google Drive API.
+6. Isi `ID_KLIEN`, `KUNCI_API`, `DASAR`, `ALAMAT`, dan `REPO` di `src/konfigurasi.js`. Rahasia klien (client secret) tidak dipakai dan jangan pernah dimasukkan ke repo.
 
 ## Mengembangkan
 
@@ -30,7 +43,7 @@ npm test
 npm run build && python3 uji/peramban.py   # uji alur lengkap, butuh playwright dan pillow
 ```
 
-Semua uji memakai Google tiruan. Jika `Kode.gs` berubah dan tampilan membutuhkan versi barunya, naikkan `VERSI` di `Kode.gs` dan `VERSI_SKRIP_MINIMAL` di `src/konfigurasi.js`.
+Semua uji memakai Google Drive tiruan dengan beberapa akun.
 
 Pengumuman di lonceng ditulis di `meta/info.json`. Setiap pengumuman perlu `id` yang berbeda.
 

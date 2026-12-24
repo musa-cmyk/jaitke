@@ -2,29 +2,44 @@ import './gaya/huruf.js';
 import './gaya/beranda.css';
 import './gaya/kelola.css';
 import { h, isi, dialog, kabar, salin, simpanan } from './lib/dom.js';
-import { panggil, ambil } from './lib/api.js';
-import { bacaKodeToko, linkKatalog, namaTampil, ongkos, rapikanWa, alamatSkrip } from './lib/toko.js';
-import { olahSandi } from './lib/sandi.js';
-import { kecilkanFoto, jadiData, pasangFoto } from './lib/foto.js';
-import { NAMA_ASLI, KATEGORI, VERSI_SKRIP_MINIMAL } from './konfigurasi.js';
+import { linkKatalog, namaTampil, ongkos, rapikanWa } from './lib/toko.js';
+import { masuk, muatPustaka, siapDipakai, tersambung, putuskan } from './lib/google.js';
+import { buatGudang } from './lib/gudang.js';
+import { Galat } from './lib/aturan.js';
+import { kecilkanFoto, alamatBlob, pasangFoto } from './lib/foto.js';
+import { NAMA_ASLI, KATEGORI } from './konfigurasi.js';
 import { tombolLonceng } from './standar/lonceng.js';
 import { tentang, dukungan } from './standar/tentang.js';
 const app = document.getElementById('app'), D = import.meta.env.BASE_URL, CAP = { draf: 'Draf', terbit: 'Tampil di katalog', sampah: 'Di Sampah' };
-let akun = simpanan.ambil('akun') ?? {}, profil, model, versi, kotor = false, alamatTerakhir = location.hash;
-const lonceng = tombolLonceng(), fotoLokal = new Map();
-const simpanAkun = () => simpanan.simpan('akun', akun);
-async function minta(aksi, data) {
-  try { return await panggil(akun.kode, aksi, data, akun.sesi); }
-  catch (g) { if (g.kode === 'HARUS_MASUK') { delete akun.sesi; simpanAkun(); } throw g; }
+let gudang = buatGudang(), akun = simpanan.ambil('ruang'), profil = akun?.profil, model = akun?.model, kotor = false, alamatTerakhir = location.hash;
+const lonceng = tombolLonceng(), fotoLokal = new Map(), pita = h('div', { class: 'pita', hidden: true });
+/* Salinan terakhir disimpan di HP supaya ruang penjahit langsung terbuka. */
+function catat(k) { if (k) { akun = k; profil = k.profil; model = k.model; } Object.assign(akun, { profil, model }); simpanan.simpan('ruang', akun); }
+function lupakan() { putuskan(); gudang = buatGudang(); akun = profil = model = undefined; fotoLokal.clear(); simpanan.hapus('ruang'); }
+/* Dipanggil langsung dari ketukan. Setelah ini, data yang tampil pasti milik akun yang sedang masuk. */
+async function sambung(mulaiBaru) {
+  const lama = akun?.akun;
+  if (!tersambung()) await masuk(lama?.email);
+  if (gudang.siap() && !mulaiBaru) return;
+  let k;
+  try { k = await gudang.buka(mulaiBaru); } catch (g) { gudang = buatGudang(); throw g; }
+  if (lama && lama.id !== k.akun.id) {
+    fotoLokal.clear(); kotor = false; catat(k); location.hash = k.profil ? '#/model' : '#/profil'; gambar();
+    throw new Galat('AKUN_LAIN', `Anda sekarang masuk sebagai ${k.akun.email}. Perubahan tadi tidak disimpan ke akun ini.`);
+  }
+  catat(k);
 }
+const segarkanPita = () => { pita.hidden = tersambung(); };
+async function minta(aksi, data) { try { return await gudang.jalankan(aksi, data); } finally { segarkanPita(); } }
 /* Menjalankan kerja dengan tombol terkunci; isian tidak hilang bila gagal. */
 async function kerjakan(tombol, teks, tempatGalat, kerja) {
   const semua = [...(tombol.closest('form') ?? tombol.closest('dialog') ?? tombol.parentElement).querySelectorAll('button')], asal = tombol.textContent;
   semua.forEach(b => { b.disabled = true; }); tombol.textContent = teks; tempatGalat.hidden = true;
-  try { return await kerja(t => { tombol.textContent = t; }); }
+  try { if (!tersambung() || !gudang.siap()) { tombol.textContent = 'Menyambungkan ke Google...'; await sambung(); segarkanPita(); tombol.textContent = teks; } return await kerja(t => { tombol.textContent = t; }); }
   catch (g) {
+    if (g.kode === 'AKUN_LAIN') { document.querySelector('dialog')?.close(); return dialog('Akun berbeda', h('p', {}, g.message)); }
     tempatGalat.textContent = g.message; tempatGalat.hidden = false; tempatGalat.scrollIntoView({ block: 'center' });
-    if (g.kode === 'HARUS_MASUK') tempatGalat.append(' ', h('button', { class: 'teks-tombol', type: 'button', onclick: masukUlang }, 'Masuk lagi'));
+    if (g.kode === 'HARUS_MASUK') tempatGalat.append(' ', h('button', { class: 'teks-tombol', type: 'button', onclick: () => kerjakan(tombol, teks, tempatGalat, kerja) }, 'Sambungkan dan lanjutkan'));
   } finally { semua.forEach(b => { b.disabled = false; }); tombol.textContent = asal; }
 }
 const kotakGalat = () => h('p', { class: 'pesan-galat', role: 'alert', hidden: true });
@@ -34,45 +49,23 @@ function isian(label, sifat, bantuan) {
   e.value = nilai;
   return { e, w: h('div', {}, h('label', { for: id }, label), e, bantuan && h('small', {}, bantuan)) };
 }
-/* ---------- Pemasangan dan masuk ---------- */
+/* ---------- Masuk ---------- */
 const bingkaiMasuk = (...x) => isi(app, h('main', { class: 'sempit' }, h('a', { href: D }, h('img', { class: 'logo', src: D + 'jaitke-logo.svg', alt: NAMA_ASLI })), ...x));
-function layarAlamat() {
-  const a = isian('Alamat skrip Anda', { type: 'url', inputmode: 'url', placeholder: 'https://script.google.com/.../exec', autocomplete: 'off', nilai: akun.kode ? alamatSkrip(akun.kode) : '' }), g = kotakGalat(), t = h('button', { class: 'tombol penuh' }, 'Lanjut');
-  bingkaiMasuk(h('h1', {}, 'Ruang penjahit'), h('form', { class: 'isian', novalidate: true, onsubmit: e => { e.preventDefault(); kerjakan(t, 'Memeriksa...', g, async () => {
-    const kode = bacaKodeToko(a.e.value);
-    if (!kode) throw new Error('Alamat belum benar. Salin alamat yang berawalan https://script.google.com dan berakhiran /exec.');
-    const r = await ambil(kode, { aksi: 'garam' });
-    akun = { kode }; simpanAkun(); layarSandi(r, !r.terpasang);
-  }); } }, a.w, g, t), h('p', {}, 'Belum memasang? ', h('a', { href: D + 'panduan/' }, 'Ikuti panduannya')));
-}
-function layarSandi(info, pasang) {
-  const k = isian('Kode pemasangan', { autocomplete: 'off', autocapitalize: 'characters' }, 'Dari menu Jaitke di Google Sheet.'), s = isian(pasang ? 'Buat kata sandi' : 'Kata sandi', { type: 'password', autocomplete: pasang ? 'new-password' : 'current-password' }, pasang && 'Minimal 8 karakter.'), u = isian('Ulangi kata sandi', { type: 'password', autocomplete: 'new-password' });
-  const g = kotakGalat(), t = h('button', { class: 'tombol penuh' }, pasang ? 'Pasang' : 'Masuk');
-  bingkaiMasuk(h('h1', {}, pasang ? 'Pasang Jaitke' : 'Masuk'), h('form', { class: 'isian', novalidate: true, onsubmit: e => { e.preventDefault(); kerjakan(t, 'Memproses...', g, async () => {
-    if (pasang && !k.e.value.trim()) throw new Error('Isi kode pemasangan dulu.');
-    if (s.e.value.length < 8) throw new Error('Kata sandi minimal 8 karakter.');
-    if (pasang && s.e.value !== u.e.value) throw new Error('Kedua kata sandi belum sama.');
-    const hasil = await olahSandi(s.e.value, info.garam), r = await panggil(akun.kode, pasang ? 'pasang' : 'masuk', pasang ? { kodePasang: k.e.value, hasil } : { hasil });
-    akun.sesi = r.sesi; simpanAkun(); await muat();
-  }); } }, pasang && k.w, s.w, pasang && u.w, g, t),
-  h('div', { class: 'deret' }, info.terpasang && h('button', { class: 'teks-tombol', type: 'button', onclick: () => layarSandi(info, !pasang) }, pasang ? 'Masuk dengan kata sandi' : 'Punya kode pemasangan baru'), h('button', { class: 'teks-tombol', type: 'button', onclick: layarAlamat }, 'Ganti alamat')));
-}
-async function masukUlang() {
-  const g = kotakGalat(); bingkaiMasuk(h('p', {}, 'Menghubungkan...'), g);
-  try { layarSandi(await ambil(akun.kode, { aksi: 'garam' }), false); }
-  catch (e) { bingkaiMasuk(h('h1', {}, 'Belum terhubung'), h('p', { style: 'margin:12px 0 20px' }, e.message), h('div', { class: 'deret' }, h('button', { class: 'tombol', type: 'button', onclick: masukUlang }, 'Coba lagi'), h('button', { class: 'teks-tombol', type: 'button', onclick: layarAlamat }, 'Ganti alamat'))); }
-}
-async function muat() {
-  bingkaiMasuk(h('p', { 'aria-busy': 'true' }, 'Membuka ruang penjahit...'));
-  try {
-    const [p, m] = await Promise.all([minta('profil.ambil'), minta('model.daftar')]);
-    profil = p.profil; versi = p.versi; model = m.model;
-    if (!profil) location.hash = '#/profil';
-    gambar();
-  } catch (e) {
-    if (e.kode === 'HARUS_MASUK') return masukUlang();
-    bingkaiMasuk(h('h1', {}, 'Belum terhubung'), h('p', { style: 'margin:12px 0 20px' }, e.message), h('button', { class: 'tombol', type: 'button', onclick: muat }, 'Coba lagi'));
-  }
+function layarMasuk() {
+  document.title = `Masuk · ${NAMA_ASLI}`;
+  if (!siapDipakai()) return bingkaiMasuk(h('h1', {}, 'Sebentar lagi dibuka'), h('p', { class: 'jarak' }, 'Jaitke sedang disiapkan. Sambil menunggu, lihat dulu contoh katalognya.'), h('a', { class: 'tombol', href: D + 'katalog/?t=contoh' }, 'Lihat contoh katalog'));
+  const g = kotakGalat(), t = h('button', { class: 'tombol-google', type: 'button' }, h('img', { src: D + 'google-g.svg', alt: '', width: 20, height: 20 }), h('span', {}, 'Masuk dengan Google')), tulisan = t.lastChild;
+  const jalan = async mulaiBaru => {
+    t.disabled = true; g.hidden = true; tulisan.textContent = 'Menunggu Google...';
+    try { if (!tersambung()) await masuk(); tulisan.textContent = 'Menyiapkan ruang Anda...'; await sambung(mulaiBaru); if (!profil) location.hash = '#/profil'; gambar(); }
+    catch (e) {
+      t.disabled = false; tulisan.textContent = 'Masuk dengan Google'; g.textContent = e.message; g.hidden = false;
+      if (e.kode === 'TERHAPUS') g.append(h('br'), h('a', { href: 'https://drive.google.com/drive/trash', target: '_blank', rel: 'noopener' }, 'Buka Sampah Drive'), ' · ', h('button', { class: 'teks-tombol', type: 'button', onclick: () => { if (confirm('Mulai dari kosong? Data lama tetap ada di Sampah Drive, tetapi tidak dipakai lagi, dan link katalog akan berganti.')) jalan(true); } }, 'Mulai dari kosong'));
+    }
+  };
+  t.addEventListener('click', () => jalan());
+  bingkaiMasuk(h('h1', {}, 'Ruang penjahit'), h('p', { class: 'jarak' }, 'Masuk dengan akun Google Anda. Tempat menyimpan foto dan data dibuat otomatis di Google Drive Anda.'), g, t,
+    h('p', { class: 'jarak halus' }, 'Jaitke hanya bisa membuka berkas yang dibuatnya sendiri, bukan isi Drive Anda yang lain. ', h('a', { href: D + 'privasi/' }, 'Baca soal privasi')));
 }
 /* ---------- Kerangka ---------- */
 function gambar() {
@@ -84,10 +77,10 @@ function gambar() {
   if (!apel) document.head.append(apel = h('meta', { name: 'apple-mobile-web-app-title' }));
   apel.content = namaTampil(profil);
   const nav = (ke, teks, aktif) => h('a', { href: '#/' + ke, 'aria-current': aktif.includes(hal) ? 'page' : undefined }, teks);
-  isi(app, h('header', { class: 'lebar atas' }, h('div', {}, h('h1', {}, namaTampil(profil)), namaTampil(profil) !== NAMA_ASLI && h('small', {}, `didukung ${NAMA_ASLI}`)), lonceng), h('hr', { class: 'jelujur' }),
-    h('main', { class: 'lebar' }, versi < VERSI_SKRIP_MINIMAL && h('p', { class: 'pesan-galat', style: 'margin-top:18px' }, 'Skrip di Google Sheet Anda perlu diperbarui. ', h('a', { href: D + 'panduan/' }, 'Lihat caranya')), layar()),
+  isi(app, pita, h('header', { class: 'lebar atas' }, h('div', {}, h('h1', {}, namaTampil(profil)), namaTampil(profil) !== NAMA_ASLI && h('small', {}, `didukung ${NAMA_ASLI}`)), lonceng), h('hr', { class: 'jelujur' }),
+    h('main', { class: 'lebar' }, layar()),
     h('nav', { class: 'nav', 'aria-label': 'Menu utama' }, nav('model', 'Model', ['model', 'ubah', 'sampah', '']), nav('profil', 'Profil', ['profil']), nav('lain', 'Lainnya', ['lain'])));
-  scrollTo(0, 0);
+  segarkanPita(); scrollTo(0, 0);
 }
 addEventListener('hashchange', () => {
   if (location.hash === alamatTerakhir) return;
@@ -98,20 +91,21 @@ addEventListener('beforeunload', e => { if (kotor) e.preventDefault(); });
 /* ---------- Foto milik penjahit ---------- */
 function fotoSendiri(f, alt = '') {
   const img = h('img', { alt }), lokal = fotoLokal.get(f.id);
-  if (lokal) { img.src = jadiData(lokal.kecil); return img; }
-  antrean(async () => { const r = await minta('foto.ambil', { id: f.id }); fotoLokal.set(f.id, { kecil: r.isi }); img.src = jadiData(r.isi); }).catch(() => img.classList.add('gagal'));
+  if (lokal) { img.src = alamatBlob(lokal.kecil); return img; }
+  if (!tersambung() || !gudang.siap()) { img.classList.add('gagal'); return img; }
+  antrean(async () => { const r = await minta('foto.ambil', { id: f.id }); fotoLokal.set(f.id, { kecil: r.berkas }); img.src = alamatBlob(r.berkas); }).catch(() => img.classList.add('gagal'));
   return img;
 }
 let jalan = 0; const tunggu = [];
 const antrean = kerja => new Promise((ya, tidak) => { tunggu.push(() => kerja().then(ya, tidak).finally(() => { jalan--; lanjut(); })); lanjut(); });
 function lanjut() { while (jalan < 4 && tunggu.length) { jalan++; tunggu.shift()(); } }
-const gambarModel = m => !m.foto[0] ? h('div', { class: 'bingkai' }) : m.status === 'terbit' && !fotoLokal.has(m.foto[0].id) ? pasangFoto(h('img', { alt: '', loading: 'lazy' }), akun.kode, m.foto[0].k, 480) : fotoSendiri(m.foto[0]);
+const gambarModel = m => !m.foto[0] ? h('div', { class: 'bingkai' }) : m.status === 'terbit' && !fotoLokal.has(m.foto[0].id) ? pasangFoto(h('img', { alt: '', loading: 'lazy' }), m.foto[0].k, 480) : fotoSendiri(m.foto[0]);
 /* ---------- Daftar model ---------- */
-const perbarui = m => { const i = model.findIndex(x => x.id === m.id); i < 0 ? model.push(m) : model[i] = m; };
+const perbarui = m => { const i = model.findIndex(x => x.id === m.id); i < 0 ? model.push(m) : model[i] = m; catat(); };
 const urut = () => [...model].sort((a, b) => b.dibuat.localeCompare(a.dibuat));
 const baris = m => h('div', { class: 'baris' }, gambarModel(m), h('div', {}, h('h3', {}, m.nama), h('small', {}, `${m.kategori} · ${ongkos(m.ongkosMulai)}`), h('br'), h('span', { class: `cap ${m.status}` }, CAP[m.status])), h('button', { class: 'teks-tombol', type: 'button', 'aria-label': `Atur ${m.nama}`, onclick: () => aturModel(m) }, 'Atur'));
 function layarModel() {
-  const d = urut().filter(m => m.status !== 'sampah'), link = linkKatalog(akun.kode);
+  const d = urut().filter(m => m.status !== 'sampah'), link = linkKatalog(akun.katalog);
   return h('div', {}, h('section', { class: 'bagi' }, h('div', {}, h('h3', {}, 'Link katalog Anda'), h('small', {}, `${d.filter(m => m.status === 'terbit').length} model tampil`)), h('div', { class: 'deret' }, h('button', { class: 'tombol', type: 'button', onclick: () => bagikan({ title: namaTampil(profil), url: link }) }, 'Bagikan'), h('a', { href: link, target: '_blank', rel: 'noopener' }, 'Lihat'))),
     h('div', { class: 'judul' }, h('h2', {}, 'Model'), h('a', { class: 'tombol tipis', href: '#/ubah/baru' }, 'Tambah model')),
     d.length ? d.map(baris) : h('p', {}, 'Belum ada model. Tambahkan jahitan pertama yang ingin Anda pamerkan.'),
@@ -131,11 +125,11 @@ async function bagikan(isiBagi) {
 }
 /* Foto disiapkan sebelum tombol ditekan karena menu berbagi harus dibuka langsung dari ketukan. */
 function bagikanModel(m) {
-  const link = linkKatalog(akun.kode, m.id), teks = `${m.nama} · ${ongkos(m.ongkosMulai)}\n${link}`, t = h('button', { class: 'tombol tipis penuh', type: 'button', disabled: true }, 'Menyiapkan foto...');
+  const link = linkKatalog(akun.katalog, m.id), teks = `${m.nama} · ${ongkos(m.ongkosMulai)}\n${link}`, t = h('button', { class: 'tombol tipis penuh', type: 'button', disabled: true }, 'Menyiapkan foto...');
   dialog('Bagikan ' + m.nama, h('button', { class: 'tombol penuh', type: 'button', onclick: () => bagikan({ title: m.nama, text: `${m.nama} · ${ongkos(m.ongkosMulai)}`, url: link }) }, 'Bagikan link'), t, h('small', {}, 'Foto cocok untuk status WA dan Instagram.'));
   (async () => {
-    const isiFoto = fotoLokal.get(m.foto[0].id)?.besar ?? (await minta('foto.ambil', { id: m.foto[0].id, besar: true })).isi;
-    const berkas = new File([Uint8Array.from(atob(isiFoto), c => c.charCodeAt(0))], 'model.jpg', { type: 'image/jpeg' }), bisa = navigator.canShare?.({ files: [berkas] });
+    const isiFoto = fotoLokal.get(m.foto[0].id)?.besar ?? (await minta('foto.ambil', { id: m.foto[0].id, besar: true })).berkas;
+    const berkas = new File([isiFoto], 'model.jpg', { type: 'image/jpeg' }), bisa = navigator.canShare?.({ files: [berkas] });
     t.textContent = bisa ? 'Bagikan foto' : 'Simpan foto'; t.disabled = false;
     t.onclick = async () => {
       if (bisa) { try { await navigator.share({ files: [berkas], text: teks }); } catch { /* dibatalkan */ } return; }
@@ -147,6 +141,7 @@ function bagikanModel(m) {
 function layarUbah(id) {
   const lama = id !== 'baru' && model.find(m => m.id === id);
   if (id !== 'baru' && !lama) return h('p', { style: 'margin-top:24px' }, 'Model tidak ditemukan. ', h('a', { href: '#/model' }, 'Kembali'));
+  let dasar = lama ? lama.diubah : undefined;
   const idModel = lama ? lama.id : 'm-' + crypto.randomUUID(), foto = lama ? [...lama.foto] : [], g = kotakGalat();
   const kategori = [...new Set([...KATEGORI, ...model.map(m => m.kategori)])];
   const nama = isian('Nama model', { nilai: lama?.nama, maxlength: '80', placeholder: 'Misalnya: Gamis brokat' }), kat = isian('Kategori', { tag: 'select', opsi: kategori, nilai: lama?.kategori ?? 'Gamis' }), harga = isian('Ongkos mulai dari (Rp)', { inputmode: 'numeric', nilai: lama?.ongkosMulai ? lama.ongkosMulai.toLocaleString('id-ID') : '', placeholder: '150.000' }, 'Kosongkan jika ingin tertulis "Tanya harga".'), catatan = isian('Keterangan', { tag: 'textarea', rows: 4, maxlength: '600', nilai: lama?.catatan }, 'Misalnya kebutuhan kain atau pilihan kerah.');
@@ -171,9 +166,10 @@ function layarUbah(id) {
     if (terbit && !w) throw new Error('Jawab dulu pertanyaan tentang wajah di foto.');
     if (terbit && w === 'belum') throw new Error('Minta izin orang di foto dulu, atau ganti fotonya. Anda tetap bisa menyimpannya sebagai draf.');
     const baru = foto.filter(f => fotoLokal.get(f.id)?.baru);
-    for (const [i, f] of baru.entries()) { tahap(`Mengunggah foto ${i + 1} dari ${baru.length}...`); const l = fotoLokal.get(f.id); await minta('foto.unggah', { id: f.id, besar: l.besar, kecil: l.kecil }); delete l.baru; }
+    for (const [i, f] of baru.entries()) { tahap(`Mengunggah foto ${i + 1} dari ${baru.length}...`); const l = fotoLokal.get(f.id); const ulang = l.ulang; l.ulang = true; await minta('foto.unggah', { id: f.id, besar: l.besar, kecil: l.kecil, ulang }); delete l.baru; }
     tahap('Menyimpan...');
-    let r = await minta('model.simpan', { model: { id: idModel, nama: nama.e.value, kategori: kat.e.value, ongkosMulai: Number(harga.e.value.replace(/\D/g, '')) || null, catatan: catatan.e.value, foto: foto.map(f => f.id), berwajah: w !== 'tidak', izinWajah: w === 'izin' } });
+    let r = await minta('model.simpan', { model: { id: idModel, nama: nama.e.value, kategori: kat.e.value, ongkosMulai: Number(harga.e.value.replace(/\D/g, '')) || null, catatan: catatan.e.value, foto: foto.map(f => f.id), berwajah: w !== 'tidak', izinWajah: w === 'izin' }, dasar });
+    dasar = r.model.diubah;
     perbarui(r.model);
     if (terbit && r.model.status !== 'terbit') { tahap('Menerbitkan...'); r = await minta('model.terbit', { id: idModel }); perbarui(r.model); }
     kotor = false; location.hash = '#/model'; kabar(r.model.status === 'terbit' ? 'Model sudah tampil di katalog.' : 'Draf tersimpan.');
@@ -200,15 +196,24 @@ function layarProfil() {
     if (nama.e.value.trim().length < 2) throw new Error('Isi nama usaha dulu.');
     if (!nomorWa) throw new Error('Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.');
     const r = await minta('profil.simpan', { profil: { nama: nama.e.value, namaTampilan: tampil.e.value, daerah: daerah.e.value, wa: nomorWa, lamaHari: lama.e.value.replace(/\D/g, '') || null, tentang: ket.e.value, status: form.querySelector('[name=status]:checked').value } });
-    profil = r.profil; kotor = false; kabar('Profil tersimpan.');
+    profil = r.profil; catat(); kotor = false; kabar('Profil tersimpan.');
     if (pertama) location.hash = '#/model'; else gambar();
   }); } }, nama.w, tampil.w, daerah.w, wa.w, h('fieldset', { class: 'pilihan' }, h('legend', {}, 'Status'), radio('buka', 'Menerima jahitan'), radio('penuh', 'Antrean penuh')), lama.w, ket.w, g, t);
   return h('div', {}, h('div', { class: 'judul' }, h('h2', {}, pertama ? 'Kenalkan usaha Anda' : 'Profil usaha')), form);
 }
 /* ---------- Lainnya ---------- */
 function layarLain() {
-  const g = kotakGalat();
-  return h('div', { class: 'lain' }, dukungan(), tentang(versi), h('section', { class: 'kartu' }, h('h2', {}, 'Akun'), h('p', {}, h('a', { href: D + 'panduan/' }, 'Ganti kata sandi atau perbarui skrip')), g,
-    h('button', { class: 'tombol tipis', type: 'button', onclick: e => kerjakan(e.currentTarget, 'Keluar...', g, async () => { try { await minta('keluar'); } catch (x) { if (x.kode !== 'HARUS_MASUK') throw x; } delete akun.sesi; simpanAkun(); model = profil = undefined; fotoLokal.clear(); history.replaceState(null, '', location.pathname); await masukUlang(); }) }, 'Keluar dari perangkat ini')));
+  const keluar = () => { if (kotor && !confirm('Perubahan belum disimpan. Tetap keluar?')) return; kotor = false; lupakan(); history.replaceState(null, '', location.pathname); layarMasuk(); };
+  return h('div', { class: 'lain' }, h('section', { class: 'kartu' }, h('h2', {}, 'Akun dan data'), h('p', {}, `Masuk sebagai ${akun.akun.email}.`), h('p', {}, 'Data dan foto ada di folder Jaitke di Google Drive Anda. Jangan menghapus atau membagikan folder itu.'),
+    h('div', { class: 'deret' }, h('a', { class: 'tombol tipis', href: `https://drive.google.com/drive/folders/${akun.akar}`, target: '_blank', rel: 'noopener' }, 'Buka folder di Drive'), h('button', { class: 'teks-tombol', type: 'button', onclick: keluar }, 'Keluar'))), dukungan(), tentang(), h('p', {}, h('a', { href: D + 'privasi/' }, 'Privasi dan data')));
 }
-akun.kode && akun.sesi ? muat() : akun.kode ? masukUlang() : layarAlamat();
+/* ---------- Mulai ---------- */
+const tombolPita = h('button', { class: 'teks-tombol', type: 'button', onclick: async () => {
+  tombolPita.disabled = true;
+  try { await sambung(); segarkanPita(); if (!kotor) gambar(); } catch (g) { g.kode === 'AKUN_LAIN' ? dialog('Akun berbeda', h('p', {}, 'Sekarang yang tampil adalah data milik ' + akun.akun.email + '.')) : kabar(g.message); }
+  tombolPita.disabled = false;
+} }, 'Sambungkan');
+pita.append(h('div', { class: 'lebar' }, h('span', {}, 'Belum tersambung ke Google.'), tombolPita));
+if (siapDipakai()) muatPustaka().catch(() => {});
+setInterval(() => { if (akun) segarkanPita(); }, 30000);
+if (akun?.akun && model && siapDipakai()) { if (!profil) location.hash = '#/profil'; gambar(); } else layarMasuk();

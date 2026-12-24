@@ -14,10 +14,10 @@ isi(document.getElementById('app'),
     h('section', { class: 'bagian' }, h('h2', {}, 'Dibuat untuk penjahit'), h('div', { class: 'manfaat' },
       manfaat('Pelanggan tidak perlu memasang apa pun', 'Katalog terbuka dari link di WhatsApp, Instagram, atau Facebook.'),
       manfaat('Pakai nama usaha sendiri', `Katalog tampil dengan nama usaha Anda. ${NAMA_ASLI} hanya tertulis kecil di bawah.`),
-      manfaat('Data tetap milik Anda', 'Foto dan catatan tersimpan di Google Drive dan Sheet Anda, bukan di server kami.'))),
+      manfaat('Data tetap milik Anda', 'Setiap penjahit punya ruang dan katalog sendiri, tersimpan di Google Drive masing-masing.'))),
     h('section', { class: 'bagian', style: 'padding-top:0' }, h('h2', {}, 'Mulai memakai'), h('ol', { class: 'langkah' },
-      h('li', {}, h('h3', {}, 'Pasang sekali'), h('p', {}, 'Butuh akun Google dan laptop.'), h('a', { class: 'tombol tipis', href: D + 'panduan/' }, 'Buka panduan memasang')),
+      h('li', {}, h('h3', {}, 'Masuk dengan Google'), h('p', {}, 'Tidak ada yang perlu dipasang. Tempat menyimpan data dibuat otomatis.'), h('a', { class: 'tombol tipis', href: D + 'kelola/' }, 'Masuk')),
       h('li', {}, h('h3', {}, 'Tambahkan model'), h('p', {}, 'Ambil foto dari HP, beri nama dan ongkos, lalu terbitkan.')),
       h('li', {}, h('h3', {}, 'Bagikan link'), h('p', {}, 'Kirim ke pelanggan atau pasang di status dan bio.')))),
     dukungan(), tentang()),
-  h('footer', { class: 'lebar kaki' }, `by ${PEMBUAT}`));
+  h('footer', { class: 'lebar kaki' }, `by ${PEMBUAT} · `, h('a', { href: D + 'privasi/' }, 'Privasi')));

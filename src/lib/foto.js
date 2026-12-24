@@ -1,34 +1,28 @@
-import { JALUR_FOTO } from '../konfigurasi.js';
-import { ambil } from './api.js';
+import { alamatUmum } from './google.js';
 export const ukuran = (l, t, maks) => { const s = Math.min(1, maks / Math.max(l, t)); return [Math.round(l * s), Math.round(t * s)]; };
 // Menggambar ulang foto sekaligus membuang data lokasi dan info kamera.
 export async function kecilkanFoto(berkas) {
   let g;
   try { g = await createImageBitmap(berkas, { imageOrientation: 'from-image' }); } catch { throw new Error('Foto ini tidak bisa dibaca. Coba simpan sebagai JPG dulu.'); }
-  const buat = (maks, mutu) => {
+  const buat = (maks, mutu) => new Promise((ya, tidak) => {
     const c = document.createElement('canvas'), x = c.getContext('2d');
     [c.width, c.height] = ukuran(g.width, g.height, maks);
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(g, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', mutu).split(',')[1];
-  };
-  const hasil = { besar: buat(1280, .82), kecil: buat(480, .78) };
-  g.close();
-  return hasil;
+    c.toBlob(b => b ? ya(b) : tidak(new Error('Foto ini terlalu besar untuk HP Anda. Coba foto lain.')), 'image/jpeg', mutu);
+  });
+  try { return { besar: await buat(1280, .82), kecil: await buat(480, .78) }; } finally { g.close(); }
 }
-export const jadiData = isi => `data:image/jpeg;base64,${isi}`;
-const JALUR = {
-  lh3: (_, id, l) => `https://lh3.googleusercontent.com/d/${id}=w${l}`,
-  drive: (_, id, l) => `https://drive.google.com/thumbnail?id=${id}&sz=w${l}`,
-  skrip: async (kode, id) => jadiData((await ambil(kode, { aksi: 'foto', id })).isi)
-};
-export function pasangFoto(img, kode, id, lebar) {
+const alamat = new WeakMap();
+export const alamatBlob = b => { if (!alamat.has(b)) alamat.set(b, URL.createObjectURL(b)); return alamat.get(b); };
+const JALUR = [(id, l) => `https://lh3.googleusercontent.com/d/${id}=w${l}`, (id, l) => `https://drive.google.com/thumbnail?id=${id}&sz=w${l}`, id => alamatUmum(id)];
+/* Jalur berikutnya dipakai jika yang sebelumnya gagal. Kunci API membutuhkan alamat situs, jadi hanya jalur terakhir yang mengirimnya. */
+export function pasangFoto(img, id, lebar) {
   if (/^(data|blob):/.test(id)) { img.src = id; return img; }
   let i = 0;
-  const coba = async () => {
-    const j = JALUR_FOTO[i++];
-    if (!j) { img.classList.add('gagal'); img.onerror = null; return; }
-    try { img.src = await JALUR[j](kode, id, lebar); } catch { coba(); }
+  const coba = () => {
+    if (i === JALUR.length) { img.onerror = null; img.classList.add('gagal'); return; }
+    img.referrerPolicy = i === JALUR.length - 1 ? 'origin' : 'no-referrer'; img.src = JALUR[i++](id, lebar);
   };
-  img.referrerPolicy = 'no-referrer'; img.onerror = coba; coba();
+  img.onerror = coba; coba();
   return img;
 }

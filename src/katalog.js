@@ -1,16 +1,17 @@
 import './gaya/huruf.js';
 import './gaya/katalog.css';
 import { h, isi, dialog, simpanan, salin } from './lib/dom.js';
-import { ambil } from './lib/api.js';
-import { bacaKodeToko, linkWa, linkKatalog, namaTampil, ongkos } from './lib/toko.js';
+import { unduhUmum, siapDipakai } from './lib/google.js';
+import { periksaKatalog } from './lib/aturan.js';
+import { idKatalog, linkWa, linkKatalog, namaTampil, ongkos } from './lib/toko.js';
 import { pasangFoto } from './lib/foto.js';
 import { NAMA_ASLI, PEMBUAT } from './konfigurasi.js';
 import { CONTOH } from './contoh.js';
-const app = document.getElementById('app'), t = new URLSearchParams(location.search).get('t'), contoh = t === 'contoh', kode = contoh ? 'contoh' : bacaKodeToko(t);
+const app = document.getElementById('app'), t = new URLSearchParams(location.search).get('t'), contoh = t === 'contoh', kode = contoh ? 'contoh' : idKatalog(t);
 const DASAR = import.meta.env.BASE_URL;
 let data, pilih = 'Semua', terbuka;
 const link = id => contoh ? `${location.origin}${location.pathname}?t=contoh${id ? '#m=' + id : ''}` : linkKatalog(kode, id);
-const foto = (f, besar, alt) => pasangFoto(h('img', { alt, loading: 'lazy' }), kode, besar ? f.b : f.k, besar ? 1280 : 480);
+const foto = (f, besar, alt) => pasangFoto(h('img', { alt, loading: 'lazy' }), besar ? f.b : f.k, besar ? 1280 : 480);
 const tombolWa = (teks, m) => contoh ? h('button', { class: 'tombol', type: 'button', onclick: () => dialog('Ini hanya contoh', h('p', {}, 'Di katalog sungguhan, tombol ini membuka WhatsApp penjahit dengan pesan yang sudah menyebut nama modelnya.')) }, teks) : h('a', { class: 'tombol', href: linkWa(data.profil.wa, m?.nama, m && link(m.id)), target: '_blank', rel: 'noopener' }, teks);
 const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR }, `Dibuat dengan ${NAMA_ASLI}`), ` · by ${PEMBUAT}`));
 const kosong = (judul, teks, ...lain) => h('div', { class: 'lebar kosong' }, h('h2', {}, judul), h('p', {}, teks), ...lain);
@@ -54,7 +55,8 @@ async function mulai() {
   const simpan = simpanan.ambil('katalog:' + kode);
   if (simpan) { data = simpan; gambar(); } else isi(app, h('main', { class: 'lebar kosong', 'aria-busy': 'true' }, h('p', {}, 'Membuka katalog...')));
   try {
-    const baru = await ambil(kode, { aksi: 'katalog' });
+    if (!siapDipakai()) throw new Error('Jaitke sedang disiapkan. Coba lagi nanti.');
+    const baru = periksaKatalog(await unduhUmum(kode));
     simpanan.simpan('katalog:' + kode, baru);
     if (JSON.stringify(baru) !== JSON.stringify(data)) { data = baru; gambar(); }
   } catch (g) {
