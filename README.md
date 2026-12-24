@@ -10,7 +10,7 @@ Penjahit memajang model, membagikan satu link, lalu pelanggan bertanya lewat Wha
 
 ## Status
 
-Versi 0.4.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
+Versi 0.5.0, masih uji coba. Isinya sengaja sederhana: memajang karya jahitan dan mencatat uang hasil jasa. Pesanan dan ukuran badan tidak termasuk.
 
 ## Cara kerja
 
@@ -21,6 +21,9 @@ Penjahit cukup menekan "Masuk dengan Google". Jaitke membuat folder di Google Dr
 - **Yang publik hanya katalog.** Foto dipindah ke folder umum hanya selama modelnya terbit. Foto yang pernah terbit mungkin sudah disimpan orang lain.
 - **Bagikan aplikasi.** Ikon di bagian atas ruang penjahit mengirim alamat Jaitke atau menampilkan QR. Akun dan data pengguna tidak ikut terkirim. Alamatnya tetap dan selalu membuka versi terbaru.
 - **Data lokasi di foto dihapus** sebelum diunggah.
+- **Sampah 30 hari.** Model yang dihapus bisa dipulihkan selama 30 hari dan sisa harinya terlihat. Setelah itu datanya dihapus saat aplikasi tersambung ke Google, dan fotonya dipindah ke Sampah Google Drive.
+- **Jumlah pesanan diisi penjahit.** Pesanan berlangsung di WhatsApp, jadi angka "Dipesan" di katalog bukan penilaian dari pelanggan.
+- **Rekap uang** untuk satu tahun atau rentang tanggal pilihan.
 - **Salinan Sheet.** Daftar model dan catatan uang disalin ke dua Google Sheet supaya mudah dibaca. Mengubah Sheet itu tidak mengubah isi aplikasi.
 - **Nama sendiri.** Judul memakai nama pilihan penjahit. Nama Jaitke tetap tercantum di Tentang dan bagian bawah katalog.
 

@@ -38,3 +38,4 @@ export function ikon(d) {
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s;
 }
 export const tulisanLogo = () => h('img', { src: import.meta.env.BASE_URL + 'jaitke-tulisan.svg', alt: 'Jaitke', class: 'tulisan-logo' });
+export const bintang = () => { const s = ikon('m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.2L12 17.1l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z'); s.setAttribute('class', 'bintang'); return s; };

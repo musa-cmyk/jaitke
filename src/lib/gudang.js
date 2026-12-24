@@ -1,6 +1,6 @@
 // Penyimpanan milik penjahit di Google Drive. Setiap akun Google memiliki folder sendiri, jadi data antarpenjahit tidak pernah bertemu.
 import * as G from './google.js';
-import { Galat, dataKosong, rapikanProfil, simpanModel, ubahStatus, fotoTerbit, susunKatalog, susunCsv, susunCsvUang, catatUang } from './aturan.js';
+import { Galat, dataKosong, rapikanProfil, simpanModel, ubahStatus, fotoTerbit, susunKatalog, susunCsv, susunCsvUang, catatUang, aturPesanan, kedaluwarsa } from './aturan.js';
 const JSONNYA = 'application/json', LEMBAR = 'application/vnd.google-apps.spreadsheet';
 const cap = jenis => ({ app: 'jaitke', jenis });
 export function buatGudang() {
@@ -21,7 +21,19 @@ export function buatGudang() {
     const katalog = ambil('katalog') ?? await G.buatBerkas({ name: 'katalog.json', parents: [umum.id], mimeType: JSONNYA, appProperties: cap('katalog') }, JSON.stringify(susunKatalog(dataKosong())), JSONNYA);
     tempat = { akar: akar.id, pribadi: pribadi.id, umum: umum.id, data: berkas.id, katalog: katalog.id, lembar: ambil('lembar')?.id, lembarUang: ambil('lembarUang')?.id };
     await baca();
+    await bersihkanSampah();
     if (data.revKatalog !== data.rev && data.profil) await selaraskan().catch(() => {});
+  }
+  /* Model yang sudah 30 hari di Sampah dihapus dari data. Fotonya masuk Sampah Google Drive, yang dikosongkan Google sendiri. Yang gagal dicoba lagi saat masuk berikutnya. */
+  async function bersihkanSampah() {
+    const habis = kedaluwarsa(data);
+    if (!habis.length) return;
+    try {
+      const foto = habis.flatMap(m => m.foto).filter(id => data.foto[id]);
+      await Promise.all(foto.flatMap(id => [data.foto[id].b, data.foto[id].k]).map(b => G.buangBerkas(b).catch(g => { if (g.kode !== 'TIDAK_ADA') throw g; })));
+      const buang = new Set(habis.map(m => m.id)), sisa = { ...data, rev: data.rev + 1, model: data.model.filter(m => !buang.has(m.id)), foto: Object.fromEntries(Object.entries(data.foto).filter(([id]) => !foto.includes(id))) };
+      await G.isiBerkas(tempat.data, JSON.stringify(sisa), JSONNYA); data = sisa;
+    } catch { /* tidak menghalangi pemakaian */ }
   }
   async function pindah(ids, umum) {
     await Promise.all(ids.map(async id => {
@@ -81,13 +93,14 @@ export function buatGudang() {
     'model.terbit': d => ubah(x => ubahStatus(x, d.id, 'terbit')).then(m => ({ model: lengkap(m) })),
     'model.tarik': d => ubah(x => ubahStatus(x, d.id, 'draf')).then(m => ({ model: lengkap(m) })),
     'model.hapus': d => ubah(x => ubahStatus(x, d.id, 'sampah')).then(m => ({ model: lengkap(m) })),
+    'model.pesanan': d => ubah(x => aturPesanan(x, d.id, d.dipesan)).then(m => ({ model: lengkap(m) })),
     'model.pulihkan': d => ubah(x => ubahStatus(x, d.id, 'draf')).then(m => ({ model: lengkap(m) }))
   };
   return {
     async buka(mulaiBaru) { await (menyiapkan ??= siapkan(mulaiBaru).finally(() => { menyiapkan = undefined; })); return this.keadaan(); },
     keadaan: () => ({ akun: { id: akun.permissionId, email: akun.emailAddress }, katalog: tempat.katalog, akar: tempat.akar, profil: data.profil, model: data.model.map(lengkap), uang: data.uang }),
     siap: () => !!(tempat && data),
-    async segarkan() { await (antre = antre.catch(() => {}).then(baca)); return this.keadaan(); },
+    async segarkan() { await (antre = antre.catch(() => {}).then(baca).then(bersihkanSampah)); return this.keadaan(); },
     jalankan: (aksi, d = {}) => AKSI[aksi](d)
   };
 }

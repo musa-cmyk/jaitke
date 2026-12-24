@@ -47,3 +47,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .batang [aria-pressed=true] .isi{background:var(--nila)}.batang [aria-pressed=true] .minus{background:var(--soga)}.batang button:hover .isi{filter:brightness(.9)}
 .bidang b{position:absolute;left:50%;translate:-50%;font-size:.78rem;line-height:18px;white-space:nowrap}
 .pindai{display:flex;gap:16px;align-items:center}.pindai img{width:116px;flex:none;border-radius:8px}
+.judul .deret{gap:8px;margin:0;flex-wrap:nowrap}.jumlah{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--soga-tua);color:var(--krem);font-size:.72rem;font-weight:600;line-height:18px;text-align:center}
+.sisa{margin-top:4px}.sisa strong,.sisa small{display:block}.sisa strong{font-size:.9rem}.segera{color:var(--soga-tua)}
+.muat-foto{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.muat-foto .pesan-galat{width:100%}
+.pesanan{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px 0;border-block:1px solid var(--garis)}.pesanan>span{display:flex;gap:7px;align-items:center;font-weight:600}.pesanan>div{display:flex;align-items:center}.pesanan div button{width:44px;height:44px;border:1.5px solid #A9A08C;border-radius:50%;background:none;font-size:1.4rem;line-height:1}.pesanan output{min-width:52px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.pesanan small,.pesanan>.tombol{grid-column:1/-1}
+.ke-rekap{display:inline-flex;gap:8px;align-items:center;min-height:44px}.ke-rekap svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.cara{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:12px;background:var(--kain)}.cara button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--nila-muda);font-weight:600}.cara [aria-pressed=true]{background:var(--putih);color:var(--nila)}
+.batang.rapat button{padding-inline:0;font-size:.7rem}.baris-uang small{display:block}
+.isian.dua{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}.isian.dua>div{min-width:0}.isian input[type=date]{min-width:0;padding-inline:10px}

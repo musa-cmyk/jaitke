@@ -110,3 +110,33 @@ test('banding bulan: berjalan dibandingkan sampai tanggal yang sama, bulan lewat
   const c = (tanggal, jumlah, jenis = 'masuk') => ({ tanggal, jumlah, jenis, dibuat: '', dihapus: false }), u = [c('2026-11-05', 100), c('2026-11-28', 900), c('2026-12-03', 150), c('2026-12-04', 20, 'keluar'), c('2026-10-31', 50)];
   assert.deepEqual(A.bandingBulan(u, '2026-12', '2026-12-10'), { berjalan: true, lalu: '2026-11', ada: true, selisih: 30 }); assert.equal(A.bandingBulan(u, '2026-11', '2026-12-10').selisih, 950); assert.equal(A.bandingBulan(u, '2026-10', '2026-12-10').ada, false);
 });
+
+const mundurkan = (nama, hari) => { const b = drive.milik(nama).find(f => f.appProperties.jenis === 'data'), d = JSON.parse(b.isi); d.model[0].dibuang = new Date(Date.now() - hari * 864e5).toISOString(); b.isi = Buffer.from(JSON.stringify(d)); };
+test('Sampah: sisa hari dihitung sejak dihapus, dan hilang saat dipulihkan', async () => {
+  const g = await ruang('ani'); await tambah(g, 'model-0001'); const { model: m } = await g.jalankan('model.hapus', { id: 'model-0001' }), t = Date.parse(m.dibuang), H = 864e5;
+  assert.deepEqual([0, 1, 29.5, 30, 45].map(n => A.sisaSampah(m, t + n * H).sisa), [30, 29, 1, 0, 0]); await new Promise(r => setTimeout(r, 5));
+  assert.equal((await g.jalankan('model.hapus', { id: 'model-0001' })).model.dibuang, m.dibuang); assert.equal((await g.jalankan('model.pulihkan', { id: 'model-0001' })).model.dibuang, undefined);
+});
+test('Sampah: hanya yang lewat 30 hari yang dihapus, berikut fotonya', async () => {
+  const g = await ruang('ani'), m = await tambah(g, 'model-0001'), lain = await tambah(g, 'model-0002'); await g.jalankan('model.hapus', { id: 'model-0001' });
+  mundurkan('ani', 29); assert.equal((await ruang('ani', null)).keadaan().model.length, 2); assert.ok(!drive.berkas[m.foto[0].b].trashed);
+  mundurkan('ani', 31); const b = await ruang('ani', null); assert.deepEqual(b.keadaan().model.map(x => x.id), ['model-0002']); assert.ok(drive.berkas[m.foto[0].b].trashed && drive.berkas[m.foto[0].k].trashed); assert.ok(!drive.berkas[lain.foto[0].b].trashed);
+  assert.equal(JSON.parse(drive.milik('ani').find(f => f.appProperties.jenis === 'data').isi).foto[m.foto[0].id], undefined);
+});
+test('Sampah: gagal menghapus foto tidak menghalangi masuk, dan disusulkan', async () => {
+  const g = await ruang('ani'); await tambah(g, 'model-0001'); await g.jalankan('model.hapus', { id: 'model-0001' }); mundurkan('ani', 31);
+  drive.gagal = r => String(r.badan) === '{"trashed":true}' ? [403] : null; assert.equal((await ruang('ani', null)).keadaan().model.length, 1); drive.gagal = null; assert.equal((await ruang('ani', null)).keadaan().model.length, 0);
+});
+test('Sampah lewat waktu yang dipulihkan dari HP lain tidak ikut terhapus', async () => { const g = await ruang('ani'); await tambah(g, 'model-0001'); await g.jalankan('model.hapus', { id: 'model-0001' }); mundurkan('ani', 31); await g.jalankan('model.pulihkan', { id: 'model-0001' }); assert.equal((await ruang('ani', null)).keadaan().model[0].status, 'draf'); });
+test('pesanan: tersimpan, tampil di katalog, bertahan saat model diubah', async () => {
+  const g = await ruang('ani'), m = await tambah(g, 'model-0001'); await g.jalankan('model.terbit', { id: 'model-0001' }); await g.jalankan('model.pesanan', { id: 'model-0001', dipesan: 4 }); await g.jalankan('model.pesanan', { id: 'model-0001', dipesan: 4 });
+  await g.jalankan('model.simpan', { model: { id: 'model-0001', nama: 'Gamis Baru', foto: m.foto.map(f => f.id), berwajah: false } }); assert.deepEqual((await katalog(g)).model.map(x => [x.nama, x.dipesan]), [['Gamis Baru', 4]]);
+  for (const n of [-1, 1.5, 'x', 100001]) await assert.rejects(g.jalankan('model.pesanan', { id: 'model-0001', dipesan: n }), kode('ISIAN'));
+  await g.jalankan('model.pesanan', { id: 'model-0001', dipesan: 0 }); assert.equal((await katalog(g)).model[0].dipesan, 0);
+});
+test('paling banyak dipesan: mulai 3 pesanan', () => { const m = (id, dipesan) => ({ id, dipesan }); assert.deepEqual([...A.palingDipesan([m('a', 2), m('b', 1)])], []); assert.deepEqual([...A.palingDipesan([m('a', 3), m('b', 7), m('c')])], ['b']); assert.deepEqual([...A.palingDipesan([])], []); });
+test('rekap: batas tanggal ikut dihitung, bulan urut, catatan dihapus tidak dihitung', () => {
+  const c = (tanggal, jumlah, jenis = 'masuk', dihapus = false) => ({ tanggal, jumlah, jenis, dihapus }), u = [c('2025-12-31', 1), c('2026-01-01', 100), c('2026-01-31', 30, 'keluar'), c('2026-12-31', 50), c('2026-06-01', 999, 'masuk', true), c('2027-01-01', 7)], r = A.rekapUang(u, '2026-01-01', '2026-12-31');
+  assert.deepEqual([r.masuk, r.keluar, r.bersih, r.bulan.length], [150, 30, 120, 12]); assert.deepEqual([r.bulan[0], r.bulan[5].ada, r.bulan[11].bersih], [{ b: '2026-01', masuk: 100, keluar: 30, bersih: 70, ada: true }, false, 50]);
+  assert.deepEqual(A.rekapUang(u, '2025-12-31', '2026-01-01').bulan.map(x => [x.b, x.bersih]), [['2025-12', 1], ['2026-01', 100]]);
+});

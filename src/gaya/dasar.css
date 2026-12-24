@@ -30,3 +30,4 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 @media(min-width:640px){.dialog{margin:auto;border-radius:18px;padding:28px}}
 @media(prefers-reduced-motion:no-preference){.dialog[open]{animation:naik .22s ease-out}@keyframes naik{from{translate:0 24px;opacity:0}}}
 .tulisan-logo{display:inline-block;height:1.45em;width:auto;vertical-align:-.36em}.didukung{white-space:nowrap}
+.dipesan{display:flex;gap:5px;align-items:center;margin-top:4px;font-size:.85rem;font-weight:600;color:var(--soga-tua)}.bintang{width:15px;height:15px;flex:none;fill:var(--soga)}

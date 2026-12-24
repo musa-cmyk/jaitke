@@ -30,7 +30,7 @@ export function simpanModel(d, x, dasar) {
   if (foto.length > MAKS_FOTO) throw new Galat('ISIAN', `Paling banyak ${MAKS_FOTO} foto.`);
   if (foto.some(f => !Object.hasOwn(d.foto, f))) throw new Galat('FOTO', 'Ada foto yang belum selesai diunggah.');
   if (d.model.some(m => m.id !== x.id && m.foto.some(f => foto.includes(f)))) throw new Galat('FOTO', 'Foto sudah dipakai model lain.');
-  const m = { id: x.id, nama: teks(x.nama, 80), kategori: teks(x.kategori, 30) || 'Lainnya', ongkosMulai: bilangan(x.ongkosMulai), catatan: teks(x.catatan, 600), foto, berwajah: x.berwajah !== false, izinWajah: x.izinWajah === true, status: lama?.status ?? 'draf', dibuat: lama?.dibuat ?? kini, diubah: kini };
+  const m = { id: x.id, nama: teks(x.nama, 80), kategori: teks(x.kategori, 30) || 'Lainnya', ongkosMulai: bilangan(x.ongkosMulai), catatan: teks(x.catatan, 600), foto, berwajah: x.berwajah !== false, izinWajah: x.izinWajah === true, status: lama?.status ?? 'draf', dipesan: lama?.dipesan ?? 0, dibuang: lama?.dibuang, dibuat: lama?.dibuat ?? kini, diubah: kini };
   // Kiriman ulang dengan isi yang sama bukan bentrokan.
   if (lama && dasar !== undefined && lama.diubah !== dasar && !sama(lama, m)) throw new Galat('BENTROK', 'Model ini baru saja diubah dari perangkat lain. Buka ulang modelnya supaya perubahan itu tidak tertimpa.');
   if (m.nama.length < 2) throw new Galat('ISIAN', 'Nama model wajib diisi.');
@@ -42,9 +42,27 @@ export function ubahStatus(d, id, status) {
   const m = d.model.find(x => x.id === id);
   if (!m) throw new Galat('TIDAK_ADA', 'Model tidak ditemukan.');
   if (status === 'terbit') { if (m.status === 'sampah') throw new Galat('ISIAN', 'Pulihkan model ini dulu.'); cekTerbit(d, m); }
+  if (status !== 'sampah') delete m.dibuang; else if (m.status !== 'sampah') m.dibuang = new Date().toISOString();
   m.status = status; m.diubah = new Date().toISOString();
   return m;
 }
+/* ---------- Sampah ---------- */
+export const HARI_SAMPAH = 30;
+export function sisaSampah(m, kini = Date.now()) {
+  const dibuang = Date.parse(m.dibuang ?? m.diubah), habis = dibuang + HARI_SAMPAH * 864e5;
+  return { dibuang, habis, sisa: Math.max(0, Math.ceil((habis - kini) / 864e5)) };
+}
+export const kedaluwarsa = d => d.model.filter(m => m.status === 'sampah' && sisaSampah(m).sisa === 0);
+/* ---------- Pesanan ---------- */
+const MAKS_PESANAN = 99999;
+export function aturPesanan(d, id, dipesan) {
+  const m = d.model.find(x => x.id === id);
+  if (!m) throw new Galat('TIDAK_ADA', 'Model tidak ditemukan.');
+  if (!Number.isInteger(dipesan) || dipesan < 0 || dipesan > MAKS_PESANAN) throw new Galat('ISIAN', 'Jumlah pesanan belum benar.');
+  m.dipesan = dipesan; return m;
+}
+/* Tanda "paling banyak" baru dipasang mulai 3 pesanan supaya ada artinya. */
+export function palingDipesan(model) { const atas = Math.max(3, ...model.map(m => m.dipesan ?? 0)); return new Set(model.filter(m => m.dipesan === atas).map(m => m.id)); }
 export const fotoTerbit = d => new Set(d.model.filter(m => m.status === 'terbit').flatMap(m => m.foto));
 // Hanya bidang yang disebut di sini yang pernah menjadi publik.
 export function susunKatalog(d) {
@@ -52,7 +70,7 @@ export function susunKatalog(d) {
   return {
     app: 'jaitke', skema: 1,
     profil: p && { nama: p.nama, namaTampilan: p.namaTampilan, daerah: p.daerah, wa: p.wa, status: p.status, lamaHari: p.lamaHari, tentang: p.tentang },
-    model: d.model.filter(m => m.status === 'terbit').sort((a, b) => b.dibuat.localeCompare(a.dibuat)).map(m => ({ id: m.id, nama: m.nama, kategori: m.kategori, ongkosMulai: m.ongkosMulai, catatan: m.catatan, foto: m.foto.map(f => ({ b: d.foto[f].b, k: d.foto[f].k })) }))
+    model: d.model.filter(m => m.status === 'terbit').sort((a, b) => b.dibuat.localeCompare(a.dibuat)).map(m => ({ id: m.id, nama: m.nama, kategori: m.kategori, ongkosMulai: m.ongkosMulai, catatan: m.catatan, dipesan: m.dipesan ?? 0, foto: m.foto.map(f => ({ b: d.foto[f].b, k: d.foto[f].k })) }))
   };
 }
 // Link katalog bisa diarahkan ke berkas apa pun, jadi isinya diperiksa sebelum tampil.
@@ -62,7 +80,7 @@ export function periksaKatalog(j) {
   if (p && !/^62\d{8,13}$/.test(p.wa)) throw new Galat('LINK', 'Isi katalog ini rusak. Beri tahu penjahitnya.');
   return {
     profil: p ? { nama: teks(p.nama, 60), namaTampilan: teks(p.namaTampilan, 30), daerah: teks(p.daerah, 60), wa: p.wa, status: p.status === 'penuh' ? 'penuh' : 'buka', lamaHari: Number.isInteger(p.lamaHari) ? p.lamaHari : null, tentang: teks(p.tentang, 400) } : null,
-    model: j.model.filter(m => id(m?.id) && Array.isArray(m.foto)).map(m => ({ id: m.id, nama: teks(m.nama, 80), kategori: teks(m.kategori, 30) || 'Lainnya', ongkosMulai: Number.isInteger(m.ongkosMulai) && m.ongkosMulai > 0 ? m.ongkosMulai : null, catatan: teks(m.catatan, 600), foto: m.foto.filter(f => id(f?.b) && id(f?.k)).slice(0, MAKS_FOTO).map(f => ({ b: f.b, k: f.k })) })).filter(m => m.foto.length)
+    model: j.model.filter(m => id(m?.id) && Array.isArray(m.foto)).map(m => ({ id: m.id, nama: teks(m.nama, 80), kategori: teks(m.kategori, 30) || 'Lainnya', ongkosMulai: Number.isInteger(m.ongkosMulai) && m.ongkosMulai > 0 ? m.ongkosMulai : null, catatan: teks(m.catatan, 600), dipesan: Number.isInteger(m.dipesan) && m.dipesan > 0 && m.dipesan <= MAKS_PESANAN ? m.dipesan : 0, foto: m.foto.filter(f => id(f?.b) && id(f?.k)).slice(0, MAKS_FOTO).map(f => ({ b: f.b, k: f.k })) })).filter(m => m.foto.length)
   };
 }
 // Salinan yang mudah dibaca di Google Sheet. Teks yang mirip rumus diberi tanda petik supaya tetap teks.
@@ -72,7 +90,7 @@ function buatCsv(baris) {
 }
 export function susunCsv(d) {
   const status = { draf: 'Draf', terbit: 'Tampil di katalog', sampah: 'Sampah' };
-  return buatCsv([['Nama model', 'Kategori', 'Ongkos mulai', 'Status', 'Keterangan', 'Dibuat', 'Diubah'], ...d.model.map(m => [m.nama, m.kategori, m.ongkosMulai ?? '', status[m.status], m.catatan, m.dibuat.slice(0, 10), m.diubah.slice(0, 10)])]);
+  return buatCsv([['Nama model', 'Kategori', 'Ongkos mulai', 'Status', 'Keterangan', 'Dibuat', 'Diubah', 'Dipesan'], ...d.model.map(m => [m.nama, m.kategori, m.ongkosMulai ?? '', status[m.status], m.catatan, m.dibuat.slice(0, 10), m.diubah.slice(0, 10), m.dipesan ?? 0])]);
 }
 
 /* ---------- Catatan uang: tidak pernah masuk ke katalog ---------- */
@@ -95,6 +113,13 @@ export function ringkasUang(uang, bulan) {
   return { masuk, keluar, bersih: masuk - keluar, isi: isi.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat.localeCompare(a.dibuat)) };
 }
 export function geserBulan(bulan, n) { const [t, b] = bulan.split('-').map(Number), x = t * 12 + b - 1 + n; return `${Math.floor(x / 12)}-${String(x % 12 + 1).padStart(2, '0')}`; }
+/* Jumlah uang dalam rentang tanggal (kedua ujungnya ikut), lengkap dengan rincian per bulan. */
+export function rekapUang(uang, dari, sampai) {
+  const isi = uang.filter(u => !u.dihapus && u.tanggal >= dari && u.tanggal <= sampai), bulan = [];
+  const hitung = x => { const n = j => x.filter(u => u.jenis === j).reduce((a, u) => a + u.jumlah, 0), masuk = n('masuk'), keluar = n('keluar'); return { masuk, keluar, bersih: masuk - keluar }; };
+  for (let b = dari.slice(0, 7); b <= sampai.slice(0, 7); b = geserBulan(b, 1)) { const x = isi.filter(u => u.tanggal.startsWith(b)); bulan.push({ b, ...hitung(x), ada: x.length > 0 }); }
+  return { ...hitung(isi), bulan };
+}
 /* Bulan yang masih berjalan dibandingkan sampai tanggal yang sama supaya adil. */
 export function bandingBulan(uang, bulan, kini = hariIni()) {
   const berjalan = bulan === kini.slice(0, 7), lalu = geserBulan(bulan, -1), batas = berjalan ? kini.slice(8) : '31';

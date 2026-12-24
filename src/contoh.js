@@ -8,7 +8,8 @@ const KEMEJA = (k, h) => badan(k, 'M196 116L240 150 284 116 354 144 398 262 342 
 const ROK = (k, h) => badan(k, 'M168 128H312L322 172Q364 370 388 548H92Q116 370 158 172Z', jahit('M162 176H318M204 190Q184 370 176 536M276 190Q296 370 304 536', h));
 const CELANA = (k, h) => badan(k, 'M160 128H320L346 566H260L240 262 220 566H134Z', jahit('M158 164H322M150 548H214M266 548H332', h));
 const polos = b => (k, h) => b(k, h).replace(/<path[^>]*url\(#p\)[^>]*>/, '');
-const m = (id, nama, kategori, ongkosMulai, catatan, ...g) => ({ id, nama, kategori, ongkosMulai, catatan, foto: g.map(x => ({ b: x, k: x })) });
+const DIPESAN = { 'contoh-1': 9, 'contoh-2': 4, 'contoh-3': 12, 'contoh-5': 2 };
+const m = (id, nama, kategori, ongkosMulai, catatan, ...g) => ({ id, nama, kategori, ongkosMulai, catatan, dipesan: DIPESAN[id] ?? 0, foto: g.map(x => ({ b: x, k: x })) });
 export const CONTOH = {
   profil: { nama: 'Jahit Bu Siti', namaTampilan: 'Jahit Bu Siti', daerah: 'Desa Contoh', wa: '', status: 'buka', lamaHari: 7, tentang: 'Menerima jahitan gamis, kebaya, seragam, dan permak. Kain bisa bawa sendiri atau dibelikan.' },
   model: [

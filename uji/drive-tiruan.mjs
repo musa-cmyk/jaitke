@@ -31,6 +31,7 @@ export function buatDrive() {
     if (jalur.endsWith('/permissions')) { const x = JSON.parse(badan); if (x.type !== 'anyone' || x.role !== 'reader') return salah(400); f.umum = true; return balas({ id: 'anyone' }); }
     if (m === 'PATCH') {
       if (u.pathname.startsWith('/upload')) f.isi = badan;
+      else if (JSON.parse(badan).trashed !== undefined) f.trashed = JSON.parse(badan).trashed;
       else { const tambah = u.searchParams.get('addParents'), buang = u.searchParams.get('removeParents'); f.parents = [...new Set([...f.parents.filter(p => p !== buang), tambah])]; }
       return balas(lihat(f));
     }

@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-sampah-rekap-pesanan",
+      "type": "info",
+      "title": "Baru: rekap uang, jumlah pesanan, dan Sampah 30 hari",
+      "body": "Lihat rekap setahun atau tanggal pilihan di menu Uang. Catat jumlah pesanan lewat Atur supaya pelanggan tahu model yang paling banyak dipesan. Model di Sampah kini dihapus permanen setelah 30 hari, dan sisa harinya terlihat. Foto draf yang kosong setelah aplikasi dibuka lagi juga sudah diperbaiki.",
+      "date": "2026-12-24",
+      "minVersion": "0.5.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-24-grafik-bagikan",
       "type": "info",
       "title": "Baru: grafik uang dan bagikan aplikasi",

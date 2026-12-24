@@ -74,6 +74,7 @@ function gabung(meta, isi, jenis) {
 export const buatBerkas = (meta, isi, jenis) => panggil(`${UNGGAH}/files?uploadType=multipart&fields=${BIDANG}`, { method: 'POST', ...gabung(meta, isi, jenis) }, 60000).then(r => r.json());
 export const isiBerkas = (id, isi, jenis) => json(`${UNGGAH}/files/${id}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'content-type': jenis }, body: isi });
 export const pindahkan = (id, dari, ke) => json(`${API}/files/${id}?${new URLSearchParams({ addParents: ke, removeParents: dari, fields: 'id,parents' })}`, { method: 'PATCH', headers: kepala, body: '{}' });
+export const buangBerkas = id => json(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: kepala, body: JSON.stringify({ trashed: true }) });
 export const unduh = id => panggil(`${API}/files/${id}?alt=media`, {}, 40000);
 export const alamatUmum = id => `${API}/files/${id}?${new URLSearchParams({ alt: 'media', key: KUNCI_API })}`;
 export async function unduhUmum(id) {

@@ -18,3 +18,5 @@
 .kosong{padding-block:56px;max-width:44ch}.kosong h2{margin-bottom:8px}.kosong .tombol{margin-top:18px}
 .contoh{background:var(--nila);color:var(--krem);padding-block:10px;font-size:.9rem}.contoh a{color:#EE9A5D}
 @media(min-width:800px){.kisi{grid-template-columns:repeat(4,1fr);gap:36px 20px}.kepala{padding-block:64px 36px}}
+.urut{display:flex;flex-wrap:wrap;gap:0 18px;font-size:.9rem}.urut button{min-height:44px;padding:0;border:0;background:none;color:var(--nila-muda)}.urut [aria-pressed=true]{color:var(--nila);font-weight:600;text-decoration:underline;text-decoration-color:var(--soga);text-decoration-thickness:2px;text-underline-offset:6px}
+.model .dipesan{align-items:flex-start}.model .bintang{margin-top:3px}
