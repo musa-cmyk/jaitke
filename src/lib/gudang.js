@@ -86,7 +86,8 @@ export function buatGudang() {
   return {
     async buka(mulaiBaru) { await (menyiapkan ??= siapkan(mulaiBaru).finally(() => { menyiapkan = undefined; })); return this.keadaan(); },
     keadaan: () => ({ akun: { id: akun.permissionId, email: akun.emailAddress }, katalog: tempat.katalog, akar: tempat.akar, profil: data.profil, model: data.model.map(lengkap), uang: data.uang }),
-    siap: () => !!tempat,
+    siap: () => !!(tempat && data),
+    async segarkan() { await (antre = antre.catch(() => {}).then(baca)); return this.keadaan(); },
     jalankan: (aksi, d = {}) => AKSI[aksi](d)
   };
 }

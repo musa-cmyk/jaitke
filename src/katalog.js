@@ -1,6 +1,6 @@
 import './gaya/huruf.js';
 import './gaya/katalog.css';
-import { h, isi, dialog, simpanan, salin } from './lib/dom.js';
+import { h, isi, dialog, simpanan, salin, tulisanLogo } from './lib/dom.js';
 import { unduhUmum, siapDipakai } from './lib/google.js';
 import { periksaKatalog } from './lib/aturan.js';
 import { idKatalog, linkWa, linkKatalog, namaTampil, ongkos } from './lib/toko.js';
@@ -13,7 +13,7 @@ let data, pilih = 'Semua', terbuka;
 const link = id => contoh ? `${location.origin}${location.pathname}?t=contoh${id ? '#m=' + id : ''}` : linkKatalog(kode, id);
 const foto = (f, besar, alt) => pasangFoto(h('img', { alt, loading: 'lazy' }), besar ? f.b : f.k, besar ? 1280 : 480);
 const tombolWa = (teks, m) => contoh ? h('button', { class: 'tombol', type: 'button', onclick: () => dialog('Ini hanya contoh', h('p', {}, 'Di katalog sungguhan, tombol ini membuka WhatsApp penjahit dengan pesan yang sudah menyebut nama modelnya.')) }, teks) : h('a', { class: 'tombol', href: linkWa(data.profil.wa, m?.nama, m && link(m.id)), target: '_blank', rel: 'noopener' }, teks);
-const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR }, `Dibuat dengan ${NAMA_ASLI}`), ` · by ${PEMBUAT}`));
+const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR, class: 'didukung' }, 'Dibuat dengan ', tulisanLogo()), ` · by ${PEMBUAT}`));
 const kosong = (judul, teks, ...lain) => h('div', { class: 'lebar kosong' }, h('h2', {}, judul), h('p', {}, teks), ...lain);
 function gambar() {
   const p = data.profil;

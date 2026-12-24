@@ -106,3 +106,7 @@ test('uang: dua HP tidak saling menghapus, data lama tanpa catatan uang tetap te
   const b = await ruang('ani', null); await b.jalankan('uang.simpan', U('0001', 1)); const { uang: u } = await a.jalankan('uang.simpan', U('0002', 2)); assert.equal(a.keadaan().uang.length, 2);
   await new Promise(r => setTimeout(r, 5)); await b.jalankan('uang.simpan', { ...U('0002', 3), dasar: u.diubah }); await assert.rejects(a.jalankan('uang.simpan', { ...U('0002', 4), dasar: u.diubah }), kode('BENTROK'));
 });
+test('banding bulan: berjalan dibandingkan sampai tanggal yang sama, bulan lewat dibandingkan penuh', () => {
+  const c = (tanggal, jumlah, jenis = 'masuk') => ({ tanggal, jumlah, jenis, dibuat: '', dihapus: false }), u = [c('2026-11-05', 100), c('2026-11-28', 900), c('2026-12-03', 150), c('2026-12-04', 20, 'keluar'), c('2026-10-31', 50)];
+  assert.deepEqual(A.bandingBulan(u, '2026-12', '2026-12-10'), { berjalan: true, lalu: '2026-11', ada: true, selisih: 30 }); assert.equal(A.bandingBulan(u, '2026-11', '2026-12-10').selisih, 950); assert.equal(A.bandingBulan(u, '2026-10', '2026-12-10').ada, false);
+});

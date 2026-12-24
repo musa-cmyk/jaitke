@@ -29,3 +29,4 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 .gagal{opacity:.25}
 @media(min-width:640px){.dialog{margin:auto;border-radius:18px;padding:28px}}
 @media(prefers-reduced-motion:no-preference){.dialog[open]{animation:naik .22s ease-out}@keyframes naik{from{translate:0 24px;opacity:0}}}
+.tulisan-logo{display:inline-block;height:1.45em;width:auto;vertical-align:-.36em}.didukung{white-space:nowrap}

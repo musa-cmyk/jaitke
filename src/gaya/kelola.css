@@ -26,7 +26,6 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media(min-width:640px){.foto-form{grid-template-columns:repeat(5,1fr)}}
 .tombol-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;padding:10px 20px;border:1.5px solid #747775;border-radius:10px;background:#fff;color:#1F1F1F;font-weight:600}.tombol-google:disabled{opacity:.6;cursor:progress}
 .jarak{margin:14px 0 22px}.sempit .pesan-galat{margin-bottom:16px}
-.pita{background:var(--nila);color:var(--krem);font-size:.92rem}.pita .lebar{display:flex;align-items:center;justify-content:space-between;gap:12px}.pita .teks-tombol{color:#EE9A5D;padding:12px 0}
 .bulan{display:flex;align-items:center;justify-content:space-between;margin:18px 0 12px}.bulan h2::first-letter{text-transform:uppercase}
 .bulan button{width:48px;height:48px;border:0;background:none;font-size:2rem;line-height:1}.bulan button:disabled{opacity:.25;cursor:default}
 .ringkas{padding:22px 20px;border-radius:14px;background:var(--nila);color:var(--krem)}.ringkas small{display:block;color:#C9CFE0}
@@ -39,3 +38,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .dihapus{margin-top:26px}.dihapus summary{min-height:44px;padding:10px 0;color:var(--nila-muda);cursor:pointer}.dihapus .baris-uang{opacity:.65;text-decoration:line-through}
 .isian .besar{font:800 1.7rem var(--judul)}.dialog .isian{margin:0}
 .nav a{padding-inline:4px}
+.alat{display:flex;flex:none;margin-right:-8px}
+.grafik{margin-top:22px}.grafik>p{margin-top:4px;font-weight:600}.grafik .naik{color:#2F6841}.grafik .turun{color:var(--soga-tua)}
+.batang{display:grid;grid-template-columns:repeat(6,1fr);margin-top:6px}
+.batang button{padding:0 0 8px;border:0;background:none;color:var(--nila-muda);font-size:.82rem}.batang [aria-pressed=true]{color:var(--nila);font-weight:600}
+.bidang{position:relative;display:block;margin-bottom:6px}.bidang i{position:absolute}.nol{left:0;right:0;height:1px;background:#BFB296}
+.bidang .isi{left:50%;translate:-50%;width:min(24px,56%);border-radius:4px 4px 0 0;background:#7C87A8}.bidang .minus{border-radius:0 0 4px 4px;background:#D08A66}
+.batang [aria-pressed=true] .isi{background:var(--nila)}.batang [aria-pressed=true] .minus{background:var(--soga)}.batang button:hover .isi{filter:brightness(.9)}
+.bidang b{position:absolute;left:50%;translate:-50%;font-size:.78rem;line-height:18px;white-space:nowrap}
+.pindai{display:flex;gap:16px;align-items:center}.pindai img{width:116px;flex:none;border-radius:8px}

@@ -33,3 +33,8 @@ export async function salin(teks) {
   try { await navigator.clipboard.writeText(teks); kabar('Sudah disalin.'); }
   catch { dialog('Salin teks ini', h('textarea', { rows: 4, readOnly: true, onfocus: e => e.target.select() }, teks)); }
 }
+export function ikon(d) {
+  const buat = t => document.createElementNS('http://www.w3.org/2000/svg', t), s = buat('svg'), p = buat('path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s;
+}
+export const tulisanLogo = () => h('img', { src: import.meta.env.BASE_URL + 'jaitke-tulisan.svg', alt: 'Jaitke', class: 'tulisan-logo' });

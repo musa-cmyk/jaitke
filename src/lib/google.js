@@ -1,12 +1,13 @@
-// Masuk dengan Google dan panggilan ke Drive. Tanda masuk hanya disimpan di memori halaman.
+// Masuk dengan Google dan panggilan ke Drive. Tanda masuk disimpan di tab ini saja supaya bertahan saat halaman dimuat ulang; hilang ketika tab ditutup.
 import { ID_KLIEN, KUNCI_API, IZIN } from '../konfigurasi.js';
 import { Galat } from './aturan.js';
 const API = 'https://www.googleapis.com/drive/v3', UNGGAH = 'https://www.googleapis.com/upload/drive/v3';
-let tanda = null, habis = 0, pustaka;
+const KUNCI = 'jaitke:tanda', tab = { ambil() { try { return JSON.parse(sessionStorage.getItem(KUNCI)); } catch { return null; } }, simpan(v) { try { v ? sessionStorage.setItem(KUNCI, JSON.stringify(v)) : sessionStorage.removeItem(KUNCI); } catch { /* penyimpanan tab tidak tersedia */ } } };
+let { tanda = null, habis = 0 } = tab.ambil() ?? {}, pustaka;
 export const siapDipakai = () => !!(ID_KLIEN && KUNCI_API);
 export const tersambung = () => !!tanda && Date.now() < habis;
-export const putuskan = () => { tanda = null; habis = 0; };
-export function pasangTanda(t, detik) { tanda = t; habis = Date.now() + (detik - 120) * 1000; }
+export const putuskan = () => { tanda = null; habis = 0; tab.simpan(null); };
+export function pasangTanda(t, detik) { tanda = t; habis = Date.now() + (detik - 120) * 1000; tab.simpan({ tanda, habis }); }
 export function muatPustaka() {
   return pustaka ??= new Promise((ya, tidak) => {
     const s = document.createElement('script');

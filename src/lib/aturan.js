@@ -95,4 +95,9 @@ export function ringkasUang(uang, bulan) {
   return { masuk, keluar, bersih: masuk - keluar, isi: isi.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat.localeCompare(a.dibuat)) };
 }
 export function geserBulan(bulan, n) { const [t, b] = bulan.split('-').map(Number), x = t * 12 + b - 1 + n; return `${Math.floor(x / 12)}-${String(x % 12 + 1).padStart(2, '0')}`; }
+/* Bulan yang masih berjalan dibandingkan sampai tanggal yang sama supaya adil. */
+export function bandingBulan(uang, bulan, kini = hariIni()) {
+  const berjalan = bulan === kini.slice(0, 7), lalu = geserBulan(bulan, -1), batas = berjalan ? kini.slice(8) : '31';
+  return { berjalan, lalu, ada: ringkasUang(uang, lalu).isi.length > 0, selisih: ringkasUang(uang, bulan).bersih - ringkasUang(uang.filter(u => u.tanggal.slice(8) <= batas), lalu).bersih };
+}
 export const susunCsvUang = d => buatCsv([['Tanggal', 'Keterangan', 'Uang masuk', 'Uang keluar'], ...d.uang.filter(u => !u.dihapus).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.dibuat.localeCompare(b.dibuat)).map(u => [u.tanggal, u.ket, u.jenis === 'masuk' ? u.jumlah : '', u.jenis === 'keluar' ? u.jumlah : ''])]);

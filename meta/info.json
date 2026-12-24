@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-24-grafik-bagikan",
+      "type": "info",
+      "title": "Baru: grafik uang dan bagikan aplikasi",
+      "body": "Lihat naik turunnya uang bersih di menu Uang. Ajak teman memakai Jaitke lewat ikon bagikan di atas. Tulisan \"Belum tersambung ke Google\" setelah memuat ulang juga sudah diperbaiki.",
+      "date": "2026-12-24",
+      "minVersion": "0.4.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-24-catatan-uang",
       "type": "info",
       "title": "Baru: catatan uang",

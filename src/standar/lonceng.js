@@ -1,5 +1,5 @@
 import { INFO, SAWERIA, VERSI_APP } from '../konfigurasi.js';
-import { h, dialog, simpanan } from '../lib/dom.js';
+import { h, ikon, dialog, simpanan } from '../lib/dom.js';
 const JEDA = 6 * 3600e3;
 const aman = u => { try { return new URL(u).protocol === 'https:' ? u : null; } catch { return null; } };
 const angka = v => String(v).split('.').map(Number);
@@ -16,7 +16,7 @@ export async function ambilInfo(paksa) {
 }
 export const linkDukungan = info => aman(info?.donation?.saweria) ?? SAWERIA;
 export function tombolLonceng() {
-  const badge = h('b', { class: 'badge', hidden: true }), t = h('button', { class: 'lonceng', type: 'button', 'aria-label': 'Info dan pembaruan' }, ikonLonceng(), badge);
+  const badge = h('b', { class: 'badge', hidden: true }), t = h('button', { class: 'lonceng', type: 'button', 'aria-label': 'Info dan pembaruan' }, ikon('M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20.5a2.3 2.3 0 0 0 4 0'), badge);
   let info;
   const sudah = () => simpanan.ambil('dibaca') ?? [];
   const baru = () => saring(info?.announcements, VERSI_APP).filter(p => !sudah().includes(p.id));
@@ -30,8 +30,4 @@ export function tombolLonceng() {
   });
   ambilInfo().then(i => { info = i; hitung(); const p = baru().find(x => x.type === 'penting'); if (p) { dialog(p.title, kartu(p)); tandai([p]); } });
   return t;
-}
-function ikonLonceng() {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20.5a2.3 2.3 0 0 0 4 0'); s.append(p); return s;
 }
