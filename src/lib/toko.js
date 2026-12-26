@@ -10,8 +10,12 @@ export function rapikanWa(teks) {
 }
 export function linkWa(wa, namaModel, link) {
   const isi = namaModel ? `Halo, saya melihat model "${namaModel}" di katalog. Apakah bisa dipesan?${link ? `\n${link}` : ''}` : 'Halo, saya melihat katalog jahitan Anda dan ingin bertanya.';
-  return `https://wa.me/${wa}?text=${encodeURIComponent(isi)}`;
+  return linkPesan(wa, isi);
 }
 export const namaTampil = profil => profil?.namaTampilan?.trim() || NAMA_ASLI;
 export const rupiah = n => 'Rp' + String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+/* Tanda petik dari hasil salinan dibuang dulu supaya tidak dobel. */
+export function kutip(t) { const s = String(t).trim(), dalam = s.replace(/^["“”„]+|["“”]+$/g, ''); return /^["“”„]/.test(s) && /["“”]$/.test(s) && !/["“”„]/.test(dalam) ? dalam.trim() : s; }
+export const ongkosJasa = j => !j.ongkos ? 'Tanya harga' : j.pas ? rupiah(j.ongkos) : `Mulai ${rupiah(j.ongkos)}`;
+export const linkPesan = (wa, isi) => `https://wa.me/${wa}?text=${encodeURIComponent(isi)}`;
 export const ongkos = n => n ? `Mulai ${rupiah(n)}` : 'Tanya harga';

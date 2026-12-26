@@ -12,15 +12,16 @@ const JPG = new Blob([new Uint8Array([255, 216, 255])]), PROFIL = { nama: 'Jahit
 let drive;
 test.beforeEach(t => { drive = buatDrive(); t.mock.method(globalThis, 'fetch', (u, o) => drive.tangani(u, o)); });
 const jadi = nama => G.pasangTanda(drive.akun(nama), 3600);
-async function ruang(nama, profil = PROFIL) { jadi(nama); const g = buatGudang(); await g.buka(); if (profil) await g.jalankan('profil.simpan', { profil }); return g; }
+async function ruang(nama, profil = PROFIL) { jadi(nama); const g = buatGudang(); await g.buka(); if (profil) await g.jalankan('profil.simpan', { profil }); await g.selesaikan(); return g; }
 const idFoto = () => 'f-' + crypto.randomUUID();
-async function tambah(g, id, lain = {}) { const f = idFoto(); await g.jalankan('foto.unggah', { id: f, besar: JPG, kecil: JPG }); return (await g.jalankan('model.simpan', { model: { id, nama: 'Gamis', foto: [f], berwajah: false, ...lain } })).model; }
-const katalog = async g => A.periksaKatalog(await G.unduhUmum(g.keadaan().katalog));
+async function tambah(g, id, lain = {}) { const f = idFoto(), berkas = await unggah(g, f); return (await g.jalankan('model.simpan', { berkas, model: { id, nama: 'Gamis', foto: [f], berwajah: false, ...lain } })).model; }
+async function unggah(g, id) { const { b, k } = await g.jalankan('foto.unggah', { id, besar: JPG, kecil: JPG }); return { [id]: { b, k } }; }
+const katalog = async g => (await g.selesaikan(), A.periksaKatalog(await G.unduhUmum(g.keadaan().katalog)));
 const kode = k => ({ kode: k });
 
 test('dua penjahit: id model sama pun tidak bertabrakan', async () => {
-  const a = await ruang('ani', { ...PROFIL, namaTampilan: 'Ani Modiste' }); await tambah(a, 'model-0001', { nama: 'Kebaya Ani' }); await a.jalankan('model.terbit', { id: 'model-0001' });
-  const b = await ruang('budi', { ...PROFIL, namaTampilan: 'Budi Tailor' }); await tambah(b, 'model-0001', { nama: 'Jas Budi' }); await b.jalankan('model.terbit', { id: 'model-0001' });
+  const a = await ruang('ani', { ...PROFIL, namaTampilan: 'Ani Modiste' }); await tambah(a, 'model-0001', { nama: 'Kebaya Ani' }); await a.jalankan('model.terbit', { id: 'model-0001' }); await a.selesaikan();
+  const b = await ruang('budi', { ...PROFIL, namaTampilan: 'Budi Tailor' }); await tambah(b, 'model-0001', { nama: 'Jas Budi' }); await b.jalankan('model.terbit', { id: 'model-0001' }); await b.selesaikan();
   jadi('ani'); await a.jalankan('profil.simpan', { profil: { ...PROFIL, namaTampilan: 'Ani Baru' } });
   const ka = await katalog(a), kb = await katalog(b);
   assert.notEqual(a.keadaan().katalog, b.keadaan().katalog);
@@ -29,11 +30,11 @@ test('dua penjahit: id model sama pun tidak bertabrakan', async () => {
 test('dua belas penjahit dengan id model yang sama tetap terpisah', async () => {
   const semua = []; for (let i = 0; i < 12; i++) semua.push(['p' + i, await ruang('p' + i, { ...PROFIL, namaTampilan: 'Usaha ' + i })]);
   const pemilik = new Map(semua.map(([n, g]) => [g.keadaan().akar, n]));
-  for (const [n, g] of semua) { jadi(n); await tambah(g, 'model-0001', { nama: 'Model ' + n }); await g.jalankan('model.terbit', { id: 'model-0001' }); }
+  for (const [n, g] of semua) { jadi(n); await tambah(g, 'model-0001', { nama: 'Model ' + n }); await g.jalankan('model.terbit', { id: 'model-0001' }); await g.selesaikan(); }
   for (const [n, g] of semua) { const k = await katalog(g); assert.equal(k.model.length, 1); assert.equal(k.model[0].nama, 'Model ' + n); assert.equal(pemilik.get(g.keadaan().akar), n); }
 });
 test('akun lain tidak bisa membaca atau mengubah data penjahit', async () => {
-  const a = await ruang('ani'); await tambah(a, 'model-0001'); jadi('budi');
+  const a = await ruang('ani'); await tambah(a, 'model-0001'); await a.selesaikan(); jadi('budi');
   for (const f of drive.milik('ani')) { await assert.rejects(G.unduh(f.id), kode('TIDAK_ADA')); await assert.rejects(G.isiBerkas(f.id, 'x', 'text/plain'), kode('TIDAK_ADA')); }
 });
 test('masuk dari HP kedua memakai folder yang sama', async () => {
@@ -58,17 +59,17 @@ test('draf, sampah, dan data pribadi tidak pernah terbuka untuk umum', async () 
   for (const f of drive.milik('ani').filter(f => ['akar', 'pribadi', 'data', 'lembar'].includes(f.appProperties.jenis))) { assert.equal(drive.umum(f.id), false, f.name); await assert.rejects(G.unduhUmum(f.id), kode('LINK')); }
 });
 test('foto yang diganti di model terbit kembali pribadi', async () => {
-  const g = await ruang('ani'), m = await tambah(g, 'model-0001'); await g.jalankan('model.terbit', { id: 'model-0001' }); const baru = idFoto(); await g.jalankan('foto.unggah', { id: baru, besar: JPG, kecil: JPG });
-  const r = await g.jalankan('model.simpan', { model: { id: 'model-0001', nama: 'Gamis', foto: [baru], berwajah: false } }); assert.equal(drive.umum(m.foto[0].b), false); assert.equal(drive.umum(r.model.foto[0].b), true);
+  const g = await ruang('ani'), m = await tambah(g, 'model-0001'); await g.jalankan('model.terbit', { id: 'model-0001' }); const baru = idFoto(), berkas = await unggah(g, baru);
+  const r = await g.jalankan('model.simpan', { berkas, model: { id: 'model-0001', nama: 'Gamis', foto: [baru], berwajah: false } }); await g.selesaikan(); assert.equal(drive.umum(m.foto[0].b), false); assert.equal(drive.umum(r.model.foto[0].b), true);
 });
 test('kiriman ganda dan unggahan ulang tidak menggandakan', async () => {
-  const g = await ruang('ani'), f = idFoto(), foto = { id: f, besar: JPG, kecil: JPG }; await g.jalankan('foto.unggah', foto); await g.jalankan('foto.unggah', { ...foto, ulang: true });
+  const g = await ruang('ani'), f = idFoto(), foto = { id: f, besar: JPG, kecil: JPG }; const x = await g.jalankan('foto.unggah', foto), y = await g.jalankan('foto.unggah', { ...foto, ulang: true }); assert.deepEqual(x, y); const berkas = { [f]: x };
   assert.equal(drive.milik('ani').filter(x => x.appProperties.foto).length, 2); const model = { id: 'model-0001', nama: 'Gamis', foto: [f], berwajah: false };
-  await Promise.all([g.jalankan('model.simpan', { model }), g.jalankan('model.simpan', { model })]); await Promise.all([g.jalankan('model.terbit', { id: 'model-0001' }), g.jalankan('model.terbit', { id: 'model-0001' })]); assert.equal((await katalog(g)).model.length, 1);
+  await Promise.all([g.jalankan('model.simpan', { berkas, model }), g.jalankan('model.simpan', { berkas, model })]); await Promise.all([g.jalankan('model.terbit', { id: 'model-0001' }), g.jalankan('model.terbit', { id: 'model-0001' })]); assert.equal((await katalog(g)).model.length, 1);
 });
 test('katalog yang gagal diperbarui disusulkan saat masuk berikutnya', async () => {
   const g = await ruang('ani'); await tambah(g, 'model-0001'); const id = g.keadaan().katalog; drive.gagal = r => r.m === 'PATCH' && r.jalur.endsWith(id) ? [403] : null;
-  await assert.rejects(g.jalankan('model.terbit', { id: 'model-0001' }), kode('KATALOG')); assert.equal((await katalog(g)).model.length, 0); drive.gagal = null;
+  await g.jalankan('model.terbit', { id: 'model-0001' }); await assert.rejects(g.selesaikan()); assert.equal(A.periksaKatalog(await G.unduhUmum(id)).model.length, 0); drive.gagal = null;
   const b = await ruang('ani', null); assert.equal((await katalog(b)).model.length, 1);
 });
 test('tanda masuk habis: diberi tahu, lalu bisa dilanjutkan', async () => { const g = await ruang('ani'); drive.tanda = {}; await assert.rejects(tambah(g, 'model-0001'), kode('HARUS_MASUK')); assert.equal(G.tersambung(), false); jadi('ani'); await tambah(g, 'model-0001'); assert.equal(g.keadaan().model.length, 1); });
@@ -169,7 +170,7 @@ test('tunda: bentrok dengan HP lain ditandai, yang lain tetap terkirim, lalu bis
 const T = (id, lain = {}) => ({ testimoni: { id: 'ucapan-' + id, nama: 'Bu Ani', isi: 'Rapi sekali', model: 'model-0001', izin: true, ...lain } });
 test('ucapan: hanya dengan izin, tampil di katalog, dan tidak menyebut model yang disembunyikan', async () => {
   const g = await ruang('ani'); await tambah(g, 'model-0001'); for (const x of [{ izin: false }, { izin: 'ya' }, { isi: ' ' }, { nama: '' }]) await assert.rejects(g.jalankan('testimoni.simpan', T('0001', x))); assert.equal((await katalog(g)).testimoni.length, 0);
-  await g.jalankan('testimoni.simpan', T('0001')); await g.jalankan('testimoni.simpan', T('0001')); let k = await katalog(g); assert.deepEqual(k.testimoni, [{ nama: 'Bu Ani', isi: 'Rapi sekali', model: null }]);
+  await g.jalankan('testimoni.simpan', T('0001')); await g.jalankan('testimoni.simpan', T('0001')); let k = await katalog(g); assert.deepEqual(k.testimoni, [{ nama: 'Bu Ani', isi: 'Rapi sekali', model: null, foto: null }]);
   await g.jalankan('model.terbit', { id: 'model-0001' }); assert.equal((await katalog(g)).testimoni[0].model, 'model-0001'); await g.jalankan('testimoni.hapus', { id: 'ucapan-0001' }); assert.equal((await katalog(g)).testimoni.length, 0);
 });
 test('ucapan: data lama tetap terbuka, bentrok diberi tahu, jumlah dibatasi', async () => {
@@ -189,4 +190,44 @@ test('riwayat: cari di semua bulan, saring, dan kelompok per hari', () => {
   const c = (id, tanggal, jenis, jumlah, ket, dihapus = false) => ({ id, tanggal, jenis, jumlah, ket, dihapus, dibuat: '2026-01-0' + id }), u = [c(1, '2026-12-24', 'masuk', 250000, 'Gamis Bu Ani'), c(2, '2026-12-24', 'keluar', 40000, 'Benang'), c(3, '2026-12-20', 'masuk', 5000, ''), c(4, '2025-01-02', 'masuk', 9000, 'Rok bu ani'), c(5, '2026-12-24', 'masuk', 1, 'Bu Ani batal', true)], id = o => A.cariUang(u, { bulan: '2026-12', ...o }).map(x => x.id);
   assert.deepEqual(id({}), [2, 1, 3]); assert.deepEqual(id({ jenis: 'keluar' }), [2]); assert.deepEqual(id({ cari: ' ANI  bu ' }), [1, 4]); assert.deepEqual(id({ cari: 'Rp40.000' }), [2]); assert.deepEqual(id({ cari: '250000' }), [1]); assert.deepEqual(id({ cari: '(' }), []);
   assert.deepEqual(A.kelompokHari(A.cariUang(u, { bulan: '2026-12' })).map(x => [x.tanggal, x.isi.length, x.bersih]), [['2026-12-24', 2, 210000], ['2026-12-20', 1, 5000]]);
+});
+
+/* Menyimpan cepat, katalog menyusul di belakang layar */
+test('simpan selesai setelah satu baca dan satu tulis; katalog menyusul', async () => {
+  const lapor = []; jadi('ani'); const g = buatGudang(k => lapor.push(k)); await g.buka(); await g.jalankan('profil.simpan', { profil: PROFIL }); await g.selesaikan(); await new Promise(r => setTimeout(r, 30)); lapor.length = 0;
+  const id = g.keadaan().katalog, tahan = Promise.withResolvers(), asli = drive.tangani; drive.catatan.length = 0; drive.tangani = async (u, o) => { if (o?.method === 'PATCH' && u.includes(id)) await tahan.promise; return asli(u, o); };
+  await g.jalankan('profil.simpan', { profil: { ...PROFIL, daerah: 'Baru' } }); const jalur = drive.catatan.map(c => c.m).slice(0, 2); assert.deepEqual(jalur, ['GET', 'PATCH']); assert.equal(g.sibuk(), true); tahan.resolve(); await g.selesaikan(); assert.deepEqual(lapor, ['jalan', 'selesai']); assert.equal((await katalog(g)).profil.daerah, 'Baru');
+});
+test('draf tidak menyentuh katalog, dan tetap dianggap selaras', async () => { const g = await ruang('ani'), id = g.keadaan().katalog; drive.catatan.length = 0; await tambah(g, 'model-0001'); assert.equal(g.sibuk(), false); assert.ok(!drive.catatan.some(c => c.jalur.endsWith(id))); drive.catatan.length = 0; await ruang('ani', null); assert.ok(!drive.catatan.some(c => c.m === 'PATCH' && c.jalur.endsWith(id))); });
+test('simpan sekaligus terbit; bila tidak boleh terbit, tidak ada yang tersimpan setengah', async () => {
+  const g = await ruang('ani'), f = idFoto(), berkas = await unggah(g, f), model = { id: 'model-0001', nama: 'Gamis', foto: [f], berwajah: false }; await assert.rejects(g.jalankan('model.simpan', { berkas, model: { ...model, berwajah: true }, terbit: true }), kode('IZIN_WAJAH')); assert.equal((await ruang('ani', null)).keadaan().model.length, 0);
+  const { model: m } = await g.jalankan('model.simpan', { berkas, model, terbit: true }); assert.equal(m.status, 'terbit'); assert.equal((await katalog(g)).model.length, 1); assert.ok(drive.umum(m.foto[0].b));
+});
+test('beberapa simpanan beruntun: katalog akhir memuat semuanya', async () => { const g = await ruang('ani'); await Promise.all(['0001', '0002', '0003'].map(async n => { const m = await tambah(g, 'model-' + n); await g.jalankan('model.terbit', { id: m.id }); })); assert.equal((await katalog(g)).model.length, 3); });
+test('simpanan HP lain selama katalog diperbarui tidak tertimpa', async () => {
+  const a = await ruang('ani'), b = await ruang('ani', null), id = a.keadaan().katalog, asli = drive.tangani; let sekali = true;
+  drive.tangani = async (u, o) => { if (sekali && o?.method === 'PATCH' && u.includes(id)) { sekali = false; await b.jalankan('uang.simpan', U('0009', 5)); } return asli(u, o); };
+  await a.jalankan('profil.simpan', { profil: { ...PROFIL, daerah: 'X' } }); await a.selesaikan(); const d = (await ruang('ani', null)).keadaan(); assert.deepEqual([d.uang.length, d.profil.daerah], [1, 'X']);
+});
+test('foto batal dipakai dibuang, yang sudah dipakai tidak', async () => { const g = await ruang('ani'), f = idFoto(), x = (await unggah(g, f))[f]; await g.jalankan('foto.batal', { id: f, ...x }); assert.ok(drive.berkas[x.b].trashed && drive.berkas[x.k].trashed); const m = await tambah(g, 'model-0001'); await g.jalankan('foto.batal', m.foto[0]); assert.ok(!drive.berkas[m.foto[0].b].trashed); });
+test('foto pelanggan: tampil selama ucapannya ada, lalu dibuang', async () => {
+  const g = await ruang('ani'), [f1, f2] = [idFoto(), idFoto()], b1 = await unggah(g, f1), b2 = await unggah(g, f2); await assert.rejects(g.jalankan('testimoni.simpan', T('0001', { foto: f1 })), kode('FOTO'));
+  const { testimoni: [t] } = await g.jalankan('testimoni.simpan', { ...T('0001', { foto: f1 }), berkas: b1 }); assert.equal(t.foto.id, f1); assert.deepEqual((await katalog(g)).testimoni[0].foto, b1[f1]); assert.ok(drive.umum(b1[f1].k)); await assert.rejects(g.jalankan('testimoni.simpan', T('0002', { foto: f1 })), kode('FOTO'));
+  await g.jalankan('testimoni.simpan', { ...T('0001', { foto: f2 }), berkas: b2 }); assert.deepEqual((await katalog(g)).testimoni[0].foto, b2[f2]); assert.ok(drive.berkas[b1[f1].b].trashed && !drive.umum(b1[f1].b));
+  await g.jalankan('testimoni.hapus', { id: 'ucapan-0001' }); await g.selesaikan(); assert.ok(drive.berkas[b2[f2].k].trashed); const d = JSON.parse(drive.milik('ani').find(x => x.appProperties.jenis === 'data').isi); assert.deepEqual([d.foto, d.fotoBuang], [{}, []]);
+});
+test('jasa kecil: tersimpan, tampil di katalog, isian salah ditolak, bentrok diberi tahu', async () => {
+  const J = (id, lain = {}) => ({ jasa: { id: 'jasa-' + id, nama: 'Menambal sobek', ongkos: 10000, pas: true, ket: 'Bisa ditunggu', ...lain } }), g = await ruang('ani'); for (const x of [{ nama: 'a' }, { ongkos: -1 }, { ongkos: 1.5 }]) await assert.rejects(g.jalankan('jasa.simpan', J('0001', x)), kode('ISIAN'));
+  const { jasa: [j] } = await g.jalankan('jasa.simpan', J('0001')); await g.jalankan('jasa.simpan', J('0002', { nama: '<b>Potong</b>', ongkos: null, pas: false, ket: '' })); assert.deepEqual((await katalog(g)).jasa, [{ nama: 'Menambal sobek', ongkos: 10000, pas: true, ket: 'Bisa ditunggu' }, { nama: '<b>Potong</b>', ongkos: null, pas: false, ket: '' }]);
+  await new Promise(r => setTimeout(r, 5)); await g.jalankan('jasa.simpan', { ...J('0001', { ongkos: 12000 }), dasar: j.diubah }); await assert.rejects(g.jalankan('jasa.simpan', { ...J('0001', { ongkos: 15000 }), dasar: j.diubah }), kode('BENTROK')); await g.jalankan('jasa.hapus', { id: 'jasa-0001' }); assert.equal((await katalog(g)).jasa.length, 1);
+});
+
+test('data contoh: penuh, sah menurut aturan yang sama, dan semua pilihannya bekerja', async () => {
+  const { dataContoh, CONTOH } = await import('../src/contoh.js'), { buatGudangContoh } = await import('../src/lib/gudangcontoh.js'), d = dataContoh();
+  assert.ok(CONTOH.model.length >= 15 && CONTOH.testimoni.length >= 8 && CONTOH.jasa.length >= 8 && d.uang.length > 150); assert.ok(d.uang.every(u => u.tanggal <= A.hariIni() && u.jumlah > 0)); assert.ok(!CONTOH.model.some(m => m.foto.some(f => !f.k.startsWith('data:'))));
+  for (const m of d.model) A.simpanModel(structuredClone(d), { ...m }); for (const t of d.testimoni) A.simpanTestimoni(structuredClone(d), { ...t, izin: true }); for (const j of d.jasa) A.simpanJasa(structuredClone(d), j); A.rapikanProfil(d.profil);
+  drive.catatan.length = 0; const g = buatGudangContoh(); await g.jalankan('model.tarik', { id: 'contoh-1' }); await g.jalankan('model.hapus', { id: 'contoh-2' }); await g.jalankan('profil.simpan', { profil: { ...PROFIL } }); const [hasil] = await g.jalankan('uang.susulkan', { daftar: [U('0001', 5)] }); assert.equal(hasil.uang?.jumlah, 5, 'bentuknya sama dengan gudang asli'); await g.jalankan('testimoni.hapus', { id: 'ucapan-contoh-1' }); assert.equal(drive.catatan.length, 0); assert.equal(buatGudangContoh().keadaan().model.find(m => m.id === 'contoh-1').status, 'terbit');
+});
+test('tanda petik otomatis tidak dobel, ongkos jasa mudah dibaca', async () => {
+  const { kutip, ongkosJasa } = await import('../src/lib/toko.js'); assert.deepEqual(['"Bagus"', '“Bagus”', ' Bagus ', 'Kata ibu "pas"', '"Rapi" dan "cepat"'].map(kutip), ['Bagus', 'Bagus', 'Bagus', 'Kata ibu "pas"', '"Rapi" dan "cepat"']); assert.deepEqual([{ ongkos: 10000, pas: true }, { ongkos: 10000 }, {}].map(ongkosJasa), ['Rp10.000', 'Mulai Rp10.000', 'Tanya harga']);
 });

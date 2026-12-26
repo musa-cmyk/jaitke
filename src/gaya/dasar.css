@@ -9,7 +9,7 @@ p{margin:0;text-wrap:pretty}a{color:var(--soga-tua);text-underline-offset:3px}im
 small,.halus{color:var(--nila-muda);font-size:.875rem}
 button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--soga);outline-offset:2px}
-.jelujur{height:3px;border:0;margin:0;background:repeating-linear-gradient(90deg,var(--soga) 0 14px,transparent 14px 24px)}
+.jelujur{height:3px;border:0;margin:0;background:linear-gradient(90deg,var(--soga) 14px,transparent 14px) 0 0/24px 100%}
 .tombol{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border:1.5px solid var(--nila);border-radius:10px;background:var(--nila);color:var(--krem);font-weight:600;text-decoration:none;text-align:center}
 .tombol.tipis{background:transparent;color:var(--nila)}.tombol:disabled{opacity:.5;cursor:progress}.tombol.penuh{width:100%}
 .teks-tombol{background:none;border:0;padding:10px 0;color:var(--soga-tua);font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -32,4 +32,10 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 .tulisan-logo{display:inline-block;height:1.45em;width:auto;vertical-align:-.36em}.didukung{white-space:nowrap}
 .dipesan{display:flex;gap:5px;align-items:center;margin-top:4px;font-size:.85rem;font-weight:600;color:var(--soga-tua)}.bintang{width:15px;height:15px;flex:none;fill:var(--soga)}
 .tanda{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.berikon{display:inline-flex;align-items:center;gap:7px}
-.ucapan{margin:0}.ucapan blockquote{margin:0;white-space:pre-line;overflow-wrap:anywhere}.ucapan figcaption{margin-top:8px;font-weight:600}.ucapan small{display:block;font-weight:400}
+.ucapan{position:relative;display:flex;flex-direction:column;gap:18px;margin:0;padding:24px 22px 22px;border-radius:16px;background:var(--putih);box-shadow:0 0 0 1px var(--garis)}
+.ucapan::before{content:'';position:absolute;inset:7px;border:1.5px dashed #E3B08F;border-radius:11px;pointer-events:none}
+.ucapan blockquote{flex:1;margin:0;font-size:1.05rem;white-space:pre-line;overflow-wrap:anywhere}
+.petik{display:block;height:30px;font:800 4.2rem/1 var(--judul);color:var(--soga);margin-left:-3px}
+.ucapan figcaption{display:flex;align-items:center;gap:12px}.ucapan strong{display:block;line-height:1.3;overflow-wrap:anywhere}.ucapan figcaption a,.ucapan figcaption small{display:block;font-size:.875rem}
+.wajah{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;overflow:hidden;background:#E9DCC3}.wajah.kain-1{background:#D9DDD0}.wajah.kain-2{background:#EBCFB8}.wajah img{width:100%;height:100%;object-fit:cover}.wajah .tanda{width:26px;height:26px}
+.jasa-nama{min-width:0;font-weight:600;overflow-wrap:anywhere}.baris-jasa{display:grid;grid-template-columns:minmax(0,max-content) minmax(14px,1fr) auto auto;align-items:baseline;column-gap:10px}.baris-jasa small{grid-column:1/4}.titik{height:0;border-bottom:2px dotted #B9AC92;transform:translateY(-.35em)}

@@ -2,6 +2,15 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-26-jasa-kecil-lebih-cepat",
+      "type": "info",
+      "title": "Baru: daftar jasa kecil, kata pelanggan lebih rapi, dan simpan lebih cepat",
+      "body": "Tulis jasa ringan seperti menambal sobek beserta ongkosnya dari menu Model. Kata pelanggan kini berbentuk kartu dengan tanda petik otomatis dan foto profil. Menyimpan profil, model, dan foto tidak perlu menunggu selama dulu.",
+      "date": "2026-12-26",
+      "minVersion": "0.9.0",
+      "pinned": false
+    },
+    {
       "id": "2026-12-24-riwayat-uang",
       "type": "info",
       "title": "Menu Uang lebih ringkas",

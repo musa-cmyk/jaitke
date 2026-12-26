@@ -1,16 +1,18 @@
 import { alamatUmum } from './google.js';
 export const ukuran = (l, t, maks) => { const s = Math.min(1, maks / Math.max(l, t)); return [Math.round(l * s), Math.round(t * s)]; };
 // Menggambar ulang foto sekaligus membuang data lokasi dan info kamera.
-export async function kecilkanFoto(berkas) {
+export async function kecilkanFoto(berkas, persegi) {
   let g;
   try { g = await createImageBitmap(berkas, { imageOrientation: 'from-image' }); } catch { throw new Error('Foto ini tidak bisa dibaca. Coba simpan sebagai JPG dulu.'); }
   const buat = (maks, mutu) => new Promise((ya, tidak) => {
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    [c.width, c.height] = ukuran(g.width, g.height, maks);
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(g, 0, 0, c.width, c.height);
+    /* Foto profil dipotong persegi, agak ke atas supaya wajahnya ikut dan latar di sekitarnya tidak tersimpan. */
+    const s = Math.min(g.width, g.height), [sx, sy, sl, st] = persegi ? [(g.width - s) / 2, (g.height - s) * .3, s, s] : [0, 0, g.width, g.height];
+    [c.width, c.height] = ukuran(sl, st, maks);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(g, sx, sy, sl, st, 0, 0, c.width, c.height);
     c.toBlob(b => b ? ya(b) : tidak(new Error('Foto ini terlalu besar untuk HP Anda. Coba foto lain.')), 'image/jpeg', mutu);
   });
-  try { return { besar: await buat(1280, .82), kecil: await buat(480, .78) }; } finally { g.close(); }
+  try { const [besar, kecil] = await Promise.all(persegi ? [buat(480, .82), buat(160, .82)] : [buat(1280, .82), buat(480, .78)]); return { besar, kecil }; } finally { g.close(); }
 }
 const alamat = new WeakMap();
 export const alamatBlob = b => { if (!alamat.has(b)) alamat.set(b, URL.createObjectURL(b)); return alamat.get(b); };

@@ -20,5 +20,11 @@
 @media(min-width:800px){.kisi{grid-template-columns:repeat(4,1fr);gap:36px 20px}.kepala{padding-block:64px 36px}}
 .urut{display:flex;flex-wrap:wrap;gap:0 18px;font-size:.9rem}.urut button{min-height:44px;padding:0;border:0;background:none;color:var(--nila-muda)}.urut [aria-pressed=true]{color:var(--nila);font-weight:600;text-decoration:underline;text-decoration-color:var(--soga);text-decoration-thickness:2px;text-underline-offset:6px}
 .model .dipesan{align-items:flex-start}.model .bintang{margin-top:3px}
-.kata{padding:8px 0 44px}.kata>div{display:grid;gap:22px 32px;margin:18px 0 20px}.kata .ucapan{padding-top:16px;border-top:3px solid var(--soga)}.dialog .ucapan{padding:12px 14px;border-radius:10px;background:var(--kain)}
-@media(min-width:700px){.kata>div{grid-template-columns:repeat(2,1fr)}}
+.judul-bagian{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.judul-bagian h2{font-size:1.7rem}
+.ajakan{margin-top:20px}.kepala .ajakan .tombol{margin-top:0}
+.jasa{padding:12px 0 48px;scroll-margin-top:16px}.jasa>p{margin-top:6px;color:var(--nila-muda)}.jasa ul{margin:14px 0 22px;padding:0;list-style:none}
+.baris-jasa{width:100%;min-height:52px;padding:13px 0;border:0;border-bottom:1px solid var(--garis);background:none;color:inherit;text-align:left;text-decoration:none}.baris-jasa .tanda{grid-area:1/4/span 2;align-self:center;color:var(--soga-tua)}
+.khusus{display:grid;grid-template-columns:auto 1fr;gap:14px 16px;align-items:center;padding:20px;border-radius:16px;background:var(--kain)}.khusus>.tanda{width:32px;height:32px;color:var(--soga-tua)}.khusus p{margin-top:4px}.khusus>.tombol{grid-column:1/-1}
+.kata{padding:8px 0 48px}.kata-isi{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,340px);gap:14px;margin:16px -20px 0;padding:2px 20px 18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;scrollbar-width:thin}.kata-isi .ucapan{scroll-snap-align:start}
+.kata .asal{display:block;margin-top:16px}
+@media(min-width:700px){.jasa ul{columns:2;column-gap:44px}.jasa li{break-inside:avoid}.khusus{grid-template-columns:auto 1fr auto}.khusus>.tombol{grid-column:auto}.kata-isi{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-inline:0;padding-inline:2px;overflow:visible}}

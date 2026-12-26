@@ -4,7 +4,7 @@ export const ATRIBUSI = 'Dibuat oleh musa-cmyk · Ruang Digital';
 export const REPO = 'https://github.com/musa-cmyk/jaitke';
 export const DASAR = '/jaitke/';
 export const ALAMAT = 'https://musa-cmyk.github.io/jaitke/';
-export const VERSI_APP = '0.8.0';
+export const VERSI_APP = '0.9.0';
 export const INFO = 'https://raw.githubusercontent.com/musa-cmyk/jaitke/main/meta/info.json';
 export const SAWERIA = 'https://saweria.co/pixeldev';
 // Keduanya bukan rahasia: pengamannya adalah pembatasan alamat situs dan jenis layanan di Google Cloud.

@@ -9,7 +9,7 @@ export function bilangan(v) {
   if (!Number.isInteger(n) || n <= 0 || n > 1e9) throw new Galat('ISIAN', 'Angka harus bulat dan lebih dari 0.');
   return n;
 }
-export const dataKosong = () => ({ app: 'jaitke', skema: 1, rev: 0, revKatalog: -1, profil: null, model: [], foto: {}, uang: [], testimoni: [] });
+export const dataKosong = () => ({ app: 'jaitke', skema: 1, rev: 0, revKatalog: -1, profil: null, model: [], foto: {}, uang: [], testimoni: [], jasa: [], fotoBuang: [] });
 export function rapikanProfil(x = {}) {
   const lama = bilangan(x.lamaHari), wa = rapikanWa(x.wa);
   const p = { nama: teks(x.nama, 60), namaTampilan: teks(x.namaTampilan, 30), daerah: teks(x.daerah, 60), wa, status: x.status === 'penuh' ? 'penuh' : 'buka', lamaHari: lama && lama <= 365 ? lama : null, tentang: teks(x.tentang, 400) };
@@ -63,21 +63,42 @@ export function aturPesanan(d, id, dipesan) {
 }
 /* Tanda "paling banyak" baru dipasang mulai 3 pesanan supaya ada artinya. */
 export function palingDipesan(model) { const atas = Math.max(3, ...model.map(m => m.dipesan ?? 0)); return new Set(model.filter(m => m.dipesan === atas).map(m => m.id)); }
+/* ---------- Jasa kecil: ongkosnya ditulis sendiri oleh penjahit ---------- */
+export const MAKS_JASA = 40;
+export function simpanJasa(d, x, dasar) {
+  if (!/^[a-z0-9-]{8,40}$/.test(String(x.id))) throw new Galat('ISI_RUSAK', 'Tanda pengenal data tidak sah.');
+  const i = d.jasa.findIndex(j => j.id === x.id), lama = d.jasa[i], kini = new Date().toISOString();
+  const j = { id: x.id, nama: teks(x.nama, 60), ongkos: bilangan(x.ongkos), pas: x.pas === true, ket: teks(x.ket, 120), dibuat: lama?.dibuat ?? kini, diubah: kini };
+  if (j.nama.length < 3) throw new Galat('ISIAN', 'Isi nama jasanya dulu.');
+  if (i < 0 && d.jasa.length >= MAKS_JASA) throw new Galat('ISIAN', `Paling banyak ${MAKS_JASA} jasa. Hapus yang tidak dipakai dulu.`);
+  if (lama && dasar !== undefined && lama.diubah !== dasar && !['nama', 'ongkos', 'pas', 'ket'].every(k => lama[k] === j[k])) throw new Galat('BENTROK', 'Jasa ini baru saja diubah dari perangkat lain. Buka ulang supaya perubahan itu tidak tertimpa.');
+  if (i < 0) d.jasa.push(j); else d.jasa[i] = j;
+}
+export const hapusJasa = (d, id) => { d.jasa = d.jasa.filter(j => j.id !== id); };
+/* Foto yang baru selesai diunggah didaftarkan bersamaan dengan data yang memakainya, jadi cukup satu kali tulis. */
+export function daftarkanFoto(d, berkas = {}) {
+  const sah = v => /^[\w-]{10,80}$/.test(String(v));
+  for (const [id, f] of Object.entries(berkas)) { if (!/^f-[a-f0-9-]{36}$/.test(id) || !sah(f?.b) || !sah(f?.k)) throw new Galat('ISI_RUSAK', 'Tanda pengenal foto tidak sah.'); d.foto[id] ??= { b: f.b, k: f.k, umum: false }; }
+}
 /* ---------- Ucapan pelanggan: hanya yang sudah diizinkan ---------- */
 export const MAKS_UCAPAN = 30;
 export function simpanTestimoni(d, x, dasar) {
   if (!/^[a-z0-9-]{8,40}$/.test(String(x.id))) throw new Galat('ISI_RUSAK', 'Tanda pengenal data tidak sah.');
   const i = d.testimoni.findIndex(t => t.id === x.id), lama = d.testimoni[i], kini = new Date().toISOString();
-  const t = { id: x.id, nama: teks(x.nama, 40), isi: teks(x.isi, 300), model: d.model.some(m => m.id === x.model) ? x.model : null, dibuat: lama?.dibuat ?? kini, diubah: kini };
+  const t = { id: x.id, nama: teks(x.nama, 40), isi: teks(x.isi, 300), model: d.model.some(m => m.id === x.model) ? x.model : null, foto: x.foto ? String(x.foto) : null, dibuat: lama?.dibuat ?? kini, diubah: kini };
   if (t.isi.length < 3) throw new Galat('ISIAN', 'Isi ucapan pelanggannya dulu.');
   if (t.nama.length < 2) throw new Galat('ISIAN', 'Isi nama yang akan ditampilkan. Nama panggilan sudah cukup.');
   if (x.izin !== true) throw new Galat('IZIN', 'Minta izin pelanggan dulu sebelum menampilkan ucapannya.');
   if (i < 0 && d.testimoni.length >= MAKS_UCAPAN) throw new Galat('ISIAN', `Paling banyak ${MAKS_UCAPAN} ucapan. Hapus yang lama dulu.`);
-  if (lama && dasar !== undefined && lama.diubah !== dasar && !['nama', 'isi', 'model'].every(k => lama[k] === t[k])) throw new Galat('BENTROK', 'Ucapan ini baru saja diubah dari perangkat lain. Buka ulang supaya perubahan itu tidak tertimpa.');
+  if (lama && dasar !== undefined && lama.diubah !== dasar && !['nama', 'isi', 'model', 'foto'].every(k => (lama[k] ?? null) === t[k])) throw new Galat('BENTROK', 'Ucapan ini baru saja diubah dari perangkat lain. Buka ulang supaya perubahan itu tidak tertimpa.');
+  if (t.foto && !Object.hasOwn(d.foto, t.foto)) throw new Galat('FOTO', 'Foto pelanggan belum selesai diunggah.');
+  if (t.foto && (d.model.some(m => m.foto.includes(t.foto)) || d.testimoni.some(y => y.id !== t.id && y.foto === t.foto))) throw new Galat('FOTO', 'Foto ini sudah dipakai di tempat lain.');
+  if (lama?.foto && lama.foto !== t.foto) d.fotoBuang.push(lama.foto);
   if (i < 0) d.testimoni.push(t); else d.testimoni[i] = t;
 }
-export const hapusTestimoni = (d, id) => { d.testimoni = d.testimoni.filter(t => t.id !== id); };
-export const fotoTerbit = d => new Set(d.model.filter(m => m.status === 'terbit').flatMap(m => m.foto));
+/* Foto orang yang tidak dipakai lagi ikut dibuang, tidak hanya disembunyikan. */
+export function hapusTestimoni(d, id) { const t = d.testimoni.find(y => y.id === id); if (t?.foto) d.fotoBuang.push(t.foto); d.testimoni = d.testimoni.filter(y => y.id !== id); }
+export const fotoTerbit = d => new Set([...d.model.filter(m => m.status === 'terbit').flatMap(m => m.foto), ...(d.testimoni ?? []).map(t => t.foto)].filter(id => id && d.foto[id]));
 // Hanya bidang yang disebut di sini yang pernah menjadi publik.
 export function susunKatalog(d) {
   const p = d.profil, tampil = new Set(d.model.filter(m => m.status === 'terbit').map(m => m.id));
@@ -85,7 +106,8 @@ export function susunKatalog(d) {
     app: 'jaitke', skema: 1,
     profil: p && { nama: p.nama, namaTampilan: p.namaTampilan, daerah: p.daerah, wa: p.wa, status: p.status, lamaHari: p.lamaHari, tentang: p.tentang },
     model: d.model.filter(m => m.status === 'terbit').sort((a, b) => b.dibuat.localeCompare(a.dibuat)).map(m => ({ id: m.id, nama: m.nama, kategori: m.kategori, ongkosMulai: m.ongkosMulai, catatan: m.catatan, dipesan: m.dipesan ?? 0, foto: m.foto.map(f => ({ b: d.foto[f].b, k: d.foto[f].k })) })),
-    testimoni: [...d.testimoni ?? []].reverse().map(t => ({ id: t.id, nama: t.nama, isi: t.isi, model: tampil.has(t.model) ? t.model : null }))
+    testimoni: [...d.testimoni ?? []].reverse().map(t => ({ id: t.id, nama: t.nama, isi: t.isi, model: tampil.has(t.model) ? t.model : null, foto: d.foto[t.foto] ? { b: d.foto[t.foto].b, k: d.foto[t.foto].k } : null })),
+    jasa: (d.jasa ?? []).map(j => ({ nama: j.nama, ongkos: j.ongkos, pas: j.pas, ket: j.ket }))
   };
 }
 // Link katalog bisa diarahkan ke berkas apa pun, jadi isinya diperiksa sebelum tampil.
@@ -96,7 +118,8 @@ export function periksaKatalog(j) {
   return {
     profil: p ? { nama: teks(p.nama, 60), namaTampilan: teks(p.namaTampilan, 30), daerah: teks(p.daerah, 60), wa: p.wa, status: p.status === 'penuh' ? 'penuh' : 'buka', lamaHari: Number.isInteger(p.lamaHari) ? p.lamaHari : null, tentang: teks(p.tentang, 400) } : null,
     model: j.model.filter(m => id(m?.id) && Array.isArray(m.foto)).map(m => ({ id: m.id, nama: teks(m.nama, 80), kategori: teks(m.kategori, 30) || 'Lainnya', ongkosMulai: Number.isInteger(m.ongkosMulai) && m.ongkosMulai > 0 ? m.ongkosMulai : null, catatan: teks(m.catatan, 600), dipesan: Number.isInteger(m.dipesan) && m.dipesan > 0 && m.dipesan <= MAKS_PESANAN ? m.dipesan : 0, foto: m.foto.filter(f => id(f?.b) && id(f?.k)).slice(0, MAKS_FOTO).map(f => ({ b: f.b, k: f.k })) })).filter(m => m.foto.length),
-    testimoni: (Array.isArray(j.testimoni) ? j.testimoni : []).slice(0, MAKS_UCAPAN).map(t => ({ nama: teks(t?.nama, 40), isi: teks(t?.isi, 300), model: id(t?.model) ? t.model : null })).filter(t => t.nama && t.isi)
+    testimoni: (Array.isArray(j.testimoni) ? j.testimoni : []).slice(0, MAKS_UCAPAN).map(t => ({ nama: teks(t?.nama, 40), isi: teks(t?.isi, 300), model: id(t?.model) ? t.model : null, foto: id(t?.foto?.b) && id(t.foto.k) ? { b: t.foto.b, k: t.foto.k } : null })).filter(t => t.nama && t.isi),
+    jasa: (Array.isArray(j.jasa) ? j.jasa : []).slice(0, MAKS_JASA).map(x => ({ nama: teks(x?.nama, 60), ongkos: Number.isInteger(x?.ongkos) && x.ongkos > 0 ? x.ongkos : null, pas: x?.pas === true, ket: teks(x?.ket, 120) })).filter(x => x.nama)
   };
 }
 // Salinan yang mudah dibaca di Google Sheet. Teks yang mirip rumus diberi tanda petik supaya tetap teks.
