@@ -24,3 +24,9 @@ test('berkas info selaras', () => {
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).version, K.VERSI_APP); assert.ok(readFileSync('NOTICE', 'utf8').includes(K.ATRIBUSI));
 });
 test('ajakan dukungan: sekali setelah 20, tunda 30 hari, bisa dimatikan', async () => { const { perluAjak } = await import('../src/standar/tentang.js'); const H = 864e5; assert.deepEqual([perluAjak(19, null, 0), perluAjak(20, null, 0), perluAjak(25, 100 * H, 110 * H), perluAjak(25, 100 * H, 131 * H), perluAjak(99, 'selesai', 0)], [false, true, false, true, false]); });
+
+test('nama animasi tidak boleh sama: yang belakangan menimpa yang lain', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), berkas = [...readdirSync('src/gaya').map(n => 'src/gaya/' + n), 'index.html', 'kelola/index.html', 'katalog/index.html'];
+  const nama = berkas.flatMap(b => [...readFileSync(b, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)].map(x => x[1]));
+  assert.ok(nama.length > 3); assert.deepEqual(nama.filter((n, i) => nama.indexOf(n) !== i), []);
+});

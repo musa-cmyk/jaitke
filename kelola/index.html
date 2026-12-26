@@ -21,7 +21,7 @@
 #pembuka a{color:#EE9A5D;visibility:hidden;animation:muncul 0s 12s forwards}
 .jelujur-muat{width:120px;height:3px;background:repeating-linear-gradient(90deg,#EE9A5D 0 14px,transparent 14px 24px)}
 @keyframes muncul{to{visibility:visible}}
-@media(prefers-reduced-motion:no-preference){.benang{stroke-dasharray:1;stroke-dashoffset:1;animation:jahit .9s .1s ease-out forwards}.jarum{opacity:0;animation:tampak .2s .85s forwards}.jelujur-muat{animation:jalan .6s linear infinite}@keyframes jahit{to{stroke-dashoffset:0}}@keyframes tampak{to{opacity:1}}@keyframes jalan{to{background-position:24px 0}}}
+@media(prefers-reduced-motion:no-preference){.benang{stroke-dasharray:1;stroke-dashoffset:1;animation:pembuka-benang .9s .1s ease-out forwards}.jarum{opacity:0;animation:pembuka-jarum .2s .85s forwards}.jelujur-muat{animation:pembuka-jelujur .6s linear infinite}@keyframes pembuka-benang{to{stroke-dashoffset:0}}@keyframes pembuka-jarum{to{opacity:1}}@keyframes pembuka-jelujur{to{background-position:24px 0}}}
 </style>
 </head>
 <body>

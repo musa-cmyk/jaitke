@@ -11,7 +11,7 @@ Penjahit memajang hasil jahitan, membagikan satu link, lalu pelanggan bertanya l
 
 *Jaitke* berasal dari bahasa Jawa, artinya "minta dijahitkan". Dibuat oleh musa-cmyk · Ruang Digital.
 
-[Contoh katalog](https://musa-cmyk.github.io/jaitke/katalog/?t=contoh) · [Panduan bergambar](https://musa-cmyk.github.io/jaitke/panduan/) · Versi 0.9.0, masih uji coba
+[Contoh katalog](https://musa-cmyk.github.io/jaitke/katalog/?t=contoh) · [Panduan bergambar](https://musa-cmyk.github.io/jaitke/panduan/) · Versi 0.9.1, masih uji coba
 
 ## Cara pakai
 

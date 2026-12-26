@@ -516,7 +516,9 @@ const jeda = ms => new Promise(r => setTimeout(r, ms));
 /* Layar pembuka tampil sampai logonya selesai dijahit dan data terbaru diambil, paling lama 4 detik. */
 async function tutupPembuka(kerja) {
   const p = document.getElementById('pembuka');
-  await Promise.all([jeda(Math.max(0, 1300 - performance.now())), Promise.race([kerja, jeda(4000)])]);
+  /* Menunggu animasinya sendiri, bukan jam sejak alamat dibuka: di internet lambat logonya baru tampil belakangan. */
+  const logo = [...p.querySelectorAll('.benang,.jarum')].flatMap(e => e.getAnimations?.() ?? []).map(a => a.finished.catch(() => {}));
+  await Promise.all([Promise.race([Promise.all(logo).then(() => jeda(250)), jeda(3000)]), Promise.race([kerja, jeda(4000)])]);
   p.classList.add('selesai'); setTimeout(() => p.remove(), 350);
 }
 async function mulai() {

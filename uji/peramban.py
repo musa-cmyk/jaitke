@@ -50,6 +50,10 @@ try:
     jepret=lambda n,f=False:h.screenshot(path=f'{OUT}/{n}.png',full_page=f)
     lebar=lambda n:cek(f'{n}: tidak melebar ke samping',h.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     jepret('beranda',True);lebar('beranda');h.goto(A+'privasi/');h.wait_for_selector('h1');jepret('privasi',True);lebar('privasi')
+    # layar pembuka: "ke" dan jarum harus selesai digambar sebelum layar ditutup, juga saat internet lambat
+    for tunda in(0,1.6):
+        kp=buat();pasang(kp);kp.add_init_script("new MutationObserver((_,o)=>{const p=document.getElementById('pembuka');if(p?.classList.contains('selesai')){o.disconnect();window.akhir=[getComputedStyle(p.querySelector('.benang')).strokeDashoffset,getComputedStyle(p.querySelector('.jarum')).opacity].join()}}).observe(document,{subtree:true,childList:true,attributes:true})")
+        z=kp.new_page();z.route('**/*.css',(lambda t:lambda r:(time.sleep(t),r.continue_()))(tunda));z.goto(A+'kelola/');z.wait_for_selector('#pembuka',state='detached');cek(f'layar pembuka: ke dan jarum tampil utuh (tunda {tunda} dtk)',z.evaluate('window.akhir') in('0,1','0px,1'));kp.close()
     h.goto(A+'kelola/');h.wait_for_selector('#pembuka',state='detached');jepret('masuk');lebar('masuk');tunggu(h,'!!window.google')
     h.evaluate("localStorage.setItem('uji:akun','tutup')");h.click('.tombol-google');h.wait_for_selector('text=ditutup sebelum selesai');h.evaluate("localStorage.setItem('uji:akun','tolak')");h.click('.tombol-google');h.wait_for_selector('text=belum dicentang');cek('jendela ditutup atau izin tidak dicentang: dijelaskan',True)
     h.evaluate("localStorage.setItem('uji:akun','siti')");h.click('.tombol-google');h.wait_for_selector('text=Kenalkan usaha Anda');cek('sekali ketuk langsung ke isian usaha',True);cek('folder Drive dibuat otomatis',{'akar','pribadi','umum','data','katalog'}<={f['jenis'] for f in isi('siti')})
