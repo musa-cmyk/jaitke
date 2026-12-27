@@ -1,6 +1,7 @@
 export const NAMA_ASLI = 'Jaitke';
 export const PEMBUAT = 'musa-cmyk';
 export const ATRIBUSI = 'Dibuat oleh musa-cmyk · Ruang Digital';
+export const SITUS_PEMBUAT = 'https://ruangdigital-id.vercel.app/';
 export const REPO = 'https://github.com/musa-cmyk/jaitke';
 export const DASAR = '/jaitke/';
 export const ALAMAT = 'https://musa-cmyk.github.io/jaitke/';

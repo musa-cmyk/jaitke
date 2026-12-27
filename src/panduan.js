@@ -1,10 +1,10 @@
 import './gaya/huruf.js';
 import './gaya/beranda.css';
 import './gaya/panduan.css';
-import { h, isi } from './lib/dom.js';
+import { pembuat, h, isi } from './lib/dom.js';
 import { tanda } from './lib/tanda.js';
 import { iphone, terpasang, tombolPasang, simpanAplikasi } from './lib/pasang.js';
-import { NAMA_ASLI, PEMBUAT } from './konfigurasi.js';
+import { NAMA_ASLI } from './konfigurasi.js';
 const D = import.meta.env.BASE_URL, app = document.getElementById('app');
 const langkah = (gambar, alt, judul, ...teks) => h('li', {}, h('div', {}, h('h3', {}, judul), ...teks.map(t => typeof t === 'string' ? h('p', {}, t) : t)), h('img', { src: `${D}panduan/${gambar}`, alt, width: 360, height: 480, loading: 'lazy' }));
 const daftar = (...x) => h('ul', {}, x.map(t => h('li', {}, t)));
@@ -45,7 +45,7 @@ function gambar() {
   isi(app, h('main', { class: 'lebar panduan' }, h('a', { class: 'balik', href: D + 'kelola/' }, 'Ke ruang penjahit'), h('h1', {}, hal === 'pasang' ? 'Pasang Jaitke di layar utama HP' : 'Memulai usaha jahit dengan Jaitke'),
     pilihan('Pilih panduan', [['mulai', 'Mulai usaha', 'toko'], ['pasang', 'Pasang di HP', 'ponsel']], hal, v => { history.replaceState(null, '', v === 'pasang' ? '#pasang' : location.pathname); gambar(); }),
     ...(hal === 'mulai' ? MULAI() : [h('p', { class: 'pembuka' }, terpasang() ? 'Jaitke sudah terpasang di HP ini. Langkah berikut bisa Anda tunjukkan ke teman.' : 'Setelah dipasang, Jaitke dibuka dari ikon seperti aplikasi lain, tanpa mencari link. Gratis dan hampir tidak memakan ruang.'), pilihan('Jenis HP', [['android', 'Android'], ['iphone', 'iPhone']], hp, v => { hp = v; gambar(); }), ...(hp === 'iphone' ? IPHONE() : ANDROID()), h('p', { class: 'halus' }, 'Gambar ini ilustrasi. Letak dan nama tombol bisa sedikit berbeda di HP Anda.')])),
-    h('footer', { class: 'lebar kaki' }, hal === 'mulai' && 'Nama dan angka di gambar hanya contoh. ', `by ${PEMBUAT}`));
+    h('footer', { class: 'lebar kaki' }, hal === 'mulai' && 'Nama dan angka di gambar hanya contoh. ', pembuat()));
   if (fokus) app.querySelector(`[aria-label="${fokus}"] [aria-pressed=true]`)?.focus({ preventScroll: true });
 }
 addEventListener('hashchange', gambar);

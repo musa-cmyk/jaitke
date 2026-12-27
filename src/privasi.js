@@ -1,7 +1,7 @@
 import './gaya/huruf.js';
 import './gaya/beranda.css';
-import { h, isi } from './lib/dom.js';
-import { NAMA_ASLI, PEMBUAT, REPO } from './konfigurasi.js';
+import { pembuat, h, isi } from './lib/dom.js';
+import { NAMA_ASLI, REPO } from './konfigurasi.js';
 const D = import.meta.env.BASE_URL, L = (j, ...x) => h('li', {}, h('h3', {}, j), ...x.map(t => h('p', {}, t)));
 isi(document.getElementById('app'), h('main', { class: 'lebar' }, h('a', { class: 'balik', href: D }, `Kembali ke ${NAMA_ASLI}`),
   h('section', { class: 'bagian', style: 'padding-top:8px' }, h('h1', { style: 'font-size:clamp(2rem,8vw,3.4rem);margin-bottom:14px' }, 'Privasi dan data'), h('p', { style: 'max-width:58ch;margin-bottom:28px' }, `${NAMA_ASLI} tidak memiliki server penyimpanan. Pembuatnya tidak menerima data penjahit maupun pelanggan.`),
@@ -12,4 +12,4 @@ isi(document.getElementById('app'), h('main', { class: 'lebar' }, h('a', { class
       L('Pihak lain', 'Data tidak dijual, tidak dipakai untuk iklan, dan tidak dipakai melatih AI. Tidak ada pelacak pengunjung. Situs ini berjalan di GitHub Pages dan memakai layanan Google, jadi keduanya bisa mencatat kunjungan sesuai kebijakan masing-masing.'),
       h('li', {}, h('h3', {}, 'Berhenti memakai'), h('p', {}, 'Hapus folder Jaitke di Drive untuk menghapus data dan katalog. Cabut izinnya di ', h('a', { href: 'https://myaccount.google.com/connections', target: '_blank', rel: 'noopener' }, 'halaman koneksi akun Google'), '.')),
       h('li', {}, h('h3', {}, 'Pertanyaan'), h('p', {}, 'Tulis di ', h('a', { href: REPO + '/issues', target: '_blank', rel: 'noopener' }, 'halaman masalah di GitHub'), '. Jangan menulis data pribadi di sana karena bisa dibaca umum.'))))),
-  h('footer', { class: 'lebar kaki' }, `Berlaku sejak 24 Desember 2026 · by ${PEMBUAT}`));
+  h('footer', { class: 'lebar kaki' }, pembuat('Berlaku sejak 24 Desember 2026 · by ')));

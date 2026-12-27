@@ -1,13 +1,12 @@
 import './gaya/huruf.js';
 import './gaya/katalog.css';
-import { h, isi, dialog, simpanan, salin, tulisanLogo, bintang } from './lib/dom.js';
+import { pembuat, h, isi, dialog, simpanan, salin, tulisanLogo, bintang } from './lib/dom.js';
 import { unduhUmum, siapDipakai } from './lib/google.js';
 import { periksaKatalog, palingDipesan } from './lib/aturan.js';
 import { kartuUcapan, isiJasa } from './lib/kartu.js';
 import { idKatalog, linkWa, linkPesan, linkKatalog, namaTampil, ongkos } from './lib/toko.js';
 import { pasangFoto } from './lib/foto.js';
 import { tanda } from './lib/tanda.js';
-import { PEMBUAT } from './konfigurasi.js';
 import { CONTOH } from './contoh.js';
 const app = document.getElementById('app'), t = new URLSearchParams(location.search).get('t'), contoh = t === 'contoh', kode = contoh ? 'contoh' : idKatalog(t);
 const DASAR = import.meta.env.BASE_URL;
@@ -16,7 +15,7 @@ const link = id => contoh ? `${location.origin}${location.pathname}?t=contoh${id
 const foto = (f, besar, alt, segera) => pasangFoto(h('img', { alt, loading: segera ? 'eager' : 'lazy', fetchpriority: segera ? 'high' : undefined }), besar ? f.b : f.k, besar ? 1280 : 480);
 const keWa = (kelas, alamat, ...isinya) => contoh ? h('button', { class: kelas, type: 'button', onclick: () => dialog('Ini hanya contoh', h('p', {}, 'Di katalog sungguhan, tombol ini membuka WhatsApp penjahit dengan pesan yang sudah menyebut yang ditanyakan.')) }, ...isinya) : h('a', { class: kelas, href: alamat(), target: '_blank', rel: 'noopener' }, ...isinya);
 const tombolWa = (teks, m) => keWa('tombol', () => linkWa(data.profil.wa, m?.nama, m && link(m.id)), tanda('pesan'), teks);
-const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR, class: 'didukung' }, 'Dibuat dengan ', tulisanLogo()), ` · by ${PEMBUAT}`));
+const kaki = () => h('footer', { class: 'lebar kaki' }, h('hr', { class: 'jelujur', style: 'margin-bottom:20px' }), h('p', {}, 'Isi katalog menjadi tanggung jawab penjahit yang bersangkutan.'), h('p', {}, h('a', { href: DASAR, class: 'didukung' }, 'Dibuat dengan ', tulisanLogo()), pembuat(' · by ')));
 const kosong = (judul, teks, ...lain) => h('div', { class: 'lebar kosong' }, h('h2', {}, judul), h('p', {}, teks), ...lain);
 const ucapan = (t, urutan, tautan = true) => { const m = data.model.find(x => x.id === t.model); return kartuUcapan(t, { urutan, foto: t.foto && pasangFoto(h('img', { alt: '', loading: 'lazy' }), t.foto.k, 160), bawah: tautan && m && h('a', { href: '#m=' + m.id }, m.nama) }); };
 const UCAPAN_AWAL = 6;

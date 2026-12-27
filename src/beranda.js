@@ -1,7 +1,7 @@
 import './gaya/huruf.js';
 import './gaya/beranda.css';
-import { h, isi } from './lib/dom.js';
-import { NAMA_ASLI, PEMBUAT } from './konfigurasi.js';
+import { pembuat, h, isi } from './lib/dom.js';
+import { NAMA_ASLI } from './konfigurasi.js';
 import { tentang, dukungan } from './standar/tentang.js';
 import { tanda } from './lib/tanda.js';
 import { CONTOH } from './contoh.js';
@@ -22,4 +22,4 @@ isi(document.getElementById('app'),
       h('li', {}, h('h3', {}, 'Tambahkan model'), h('p', {}, 'Ambil foto dari HP, beri nama dan ongkos, lalu terbitkan.')),
       h('li', {}, h('h3', {}, 'Bagikan link'), h('p', {}, 'Kirim ke pelanggan atau pasang di status dan bio.'))), h('p', { class: 'deret', style: 'margin-top:22px' }, h('a', { class: 'tombol tipis', href: D + 'panduan/' }, tanda('buku'), 'Panduan bergambar'), h('a', { class: 'berikon', href: D + 'panduan/#pasang' }, tanda('ponsel'), 'Pasang di layar utama HP'))),
     dukungan(), tentang()),
-  h('footer', { class: 'lebar kaki' }, `by ${PEMBUAT} · `, h('a', { href: D + 'privasi/' }, 'Privasi')));
+  h('footer', { class: 'lebar kaki' }, pembuat(), ' · ', h('a', { href: D + 'privasi/' }, 'Privasi')));

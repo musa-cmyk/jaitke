@@ -1,12 +1,12 @@
-import { NAMA_ASLI, VERSI_APP, ATRIBUSI, REPO } from '../konfigurasi.js';
-import { h, dialog, simpanan } from '../lib/dom.js';
+import { NAMA_ASLI, VERSI_APP, REPO } from '../konfigurasi.js';
+import { h, pembuat, dialog, simpanan } from '../lib/dom.js';
 import { tanda } from '../lib/tanda.js';
 import { ambilInfo, linkDukungan } from './lonceng.js';
 const luar = (href, teks) => h('a', { href, target: '_blank', rel: 'noopener' }, teks);
 export function tentang() {
   return h('section', { class: 'kartu tentang' }, h('img', { src: import.meta.env.BASE_URL + 'jaitke-logo.svg', alt: NAMA_ASLI, class: 'logo' }),
     h('p', {}, `${NAMA_ASLI} dari bahasa Jawa, artinya "minta dijahitkan".`),
-    h('p', {}, `Versi ${VERSI_APP}`, h('br'), h('strong', {}, ATRIBUSI)),
+    h('p', {}, `Versi ${VERSI_APP}`, h('br'), h('strong', {}, pembuat('Dibuat oleh '))),
     h('p', { class: 'deret' }, luar(REPO, 'Kode sumber'), luar(`${REPO}/blob/main/LICENSE`, 'Lisensi GPL-3.0'), luar(`${REPO}/blob/main/NOTICE`, 'Ketentuan atribusi')));
 }
 export function dukungan() {

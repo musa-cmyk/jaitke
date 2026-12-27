@@ -1,4 +1,5 @@
 // Semua teks dipasang sebagai teks biasa, tidak pernah sebagai HTML.
+import { PEMBUAT, SITUS_PEMBUAT } from '../konfigurasi.js';
 export function h(tag, sifat, ...anak) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(sifat ?? {})) {
@@ -11,6 +12,8 @@ export function h(tag, sifat, ...anak) {
   e.append(...anak.flat().filter(a => a !== null && a !== undefined && a !== false));
   return e;
 }
+/** "musa-cmyk · Ruang Digital"; Ruang Digital membuka situs pembuatnya. */
+export const pembuat = (awal = 'by ') => [`${awal}${PEMBUAT} · `, h('a', { href: SITUS_PEMBUAT, target: '_blank', rel: 'noopener' }, 'Ruang Digital')];
 export const isi = (wadah, ...anak) => { wadah.replaceChildren(...anak.flat().filter(Boolean)); return wadah; };
 export const simpanan = {
   ambil(k) { try { return JSON.parse(localStorage.getItem('jaitke:' + k)); } catch { return null; } },
